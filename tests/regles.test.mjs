@@ -57,22 +57,25 @@ test('règle : première visite = référence, sans limite', () => {
   assert.equal(v.limite, null);
 });
 
-test('règle : conforme sous le seuil, violation au-dessus quand ⅔ ne suffit pas', () => {
+test('règle : conforme jusqu\'au seuil, non conforme au-dessus', () => {
   const vs = calculer([visite(res(7_223)), visite(res(50_000)), visite(res(50_001))], S);
   assert.equal(vs[1].verdict, 'conforme', 'égal au seuil');
   assert.equal(vs[2].verdict, 'non-conforme', 'au-dessus du seuil et de ⅔ × 50 000');
 });
 
-test('règle : la branche ⅔ autorise une visite au-dessus du seuil', () => {
-  const vs = calculer([visite(res(120_000)), visite(res(80_000)), visite(res(80_001))], S);
-  assert.equal(vs[1].limite, 80_000);
-  assert.equal(vs[1].verdict, 'conforme', 'exactement ⅔');
-  assert.equal(vs[2].limite, 53_333);
+test('règle : dès la deuxième page, la limite est le seuil fixe, même quand ⅔ de la précédente est plus grand', () => {
+  const vs = calculer([visite(res(120_000)), visite(res(50_000)), visite(res(50_001))], S);
+  assert.equal(vs[1].deuxTiers, 80_000, '⅔ de la précédente, gardé pour l\'affichage');
+  assert.equal(vs[1].limite, S, 'le seuil, plus strict que ⅔ × 120 000');
+  assert.equal(vs[1].verdict, 'conforme', 'égal au seuil');
+  assert.equal(vs[2].limite, S);
   assert.equal(vs[2].verdict, 'non-conforme');
+  const sousDeuxTiers = calculer([visite(res(120_000)), visite(res(80_000))], S);
+  assert.equal(sousDeuxTiers[1].verdict, 'non-conforme', 'au-dessus du seuil fixe, même à ⅔ × 120 000 tout juste');
 });
 
-test('règle : une page sans aucune ressource (0 o) fait retomber la limite au seuil', () => {
-  // Visite lourde → page sans ressource → page de 60 ko : la limite n'est plus que S.
+test('règle : une page sans aucune ressource (0 o) est conforme ; la suivante reste limitée au seuil', () => {
+  // Visite lourde → page sans ressource → page de 60 ko : limite S.
   const vs = calculer([visite(res(150_000)), visite(), visite(res(60_000))], S);
   assert.equal(vs[1].verdict, 'conforme');
   assert.equal(vs[1].poids, 0);
@@ -112,7 +115,8 @@ test('attribution : une requête tardive reste dans sa visite d\'origine et met 
   vs[1].ressources.push(res(120_000));
   calculer(vs, S);
   assert.equal(vs[1].verdict, 'non-conforme');
-  assert.equal(vs[2].limite, 80_000, 'limite de la visite suivante recalculée');
+  assert.equal(vs[2].deuxTiers, 80_000, 'deux tiers de la visite précédente recalculés');
+  assert.equal(vs[2].limite, S);
 });
 
 test('attribution : les visites d\'un autre document (avant rechargement) sont ignorées', () => {
@@ -168,7 +172,8 @@ test('rechargement : compté dans la session, hors comparaison, la suite se comp
   assert.equal(vs[2].limite, null);
   assert.equal(vs[2].poids, 11_102, 'octets conservés');
   assert.equal(totalSession(vs), 25_869, 'le rechargement contribue au total');
-  assert.equal(vs[3].limite, 3_000, 'limite issue de la visite 2 (⅔ × 2 264 < S), pas du rechargement');
+  assert.equal(vs[3].limite, 3_000, 'le seuil fixe');
+  assert.equal(vs[3].deuxTiers, 1_509, 'deux tiers de la visite 2, pas du rechargement');
   assert.equal(vs[3].reduction, 31.1, 'réduction calculée par rapport à la visite 2');
   assert.equal(vs[3].verdict, 'conforme');
 });
@@ -176,8 +181,9 @@ test('rechargement : compté dans la session, hors comparaison, la suite se comp
 test('seuil 3 000 o : pas de conformité fictive', () => {
   const vs = calculer([{ type: 'chargement', ressources: [res(10_944)] }, { type: 'navigation', ressources: [res(3_001)] },
     { type: 'navigation', ressources: [res(0, ST.INDETERMINE, 500)] }], 3_000);
-  assert.equal(vs[1].limite, 7_296, '⅔ × 10 944 dépasse S : la branche ⅔ s\'applique');
-  assert.equal(vs[1].verdict, 'conforme');
+  assert.equal(vs[1].limite, 3_000, 'le seuil, même si ⅔ × 10 944 = 7 296 est plus grand');
+  assert.equal(vs[1].deuxTiers, 7_296);
+  assert.equal(vs[1].verdict, 'non-conforme', 'au-dessus du seuil fixe');
   assert.equal(vs[2].limite, 3_000);
   assert.equal(vs[2].verdict, 'non-concluant', 'mesure inconnue jamais conforme');
   const v = calculer([{ type: 'chargement', ressources: [res(3_500)] }, { type: 'navigation', ressources: [res(3_001)] }], 3_000);
@@ -244,7 +250,8 @@ test('nouveau chargement du document en cours de session : compté, hors compara
     { n: 3, doc: 'd2', route: '/', type: 'nouveau-document', ressources: entree().ressources },
     { n: 4, doc: 'd2', route: '/pourquoi', type: 'navigation', ressources: [r('/assets/p2.js', 'script', ST.RESEAU, 7_940, 7_640)] }], 12_000, COMMUN);
   assert.equal(vs[2].verdict, 'rechargement');
-  assert.equal(vs[3].limite, 12_000, 'comparée à la visite 2 (⅔ × 2 322 < S)');
+  assert.equal(vs[3].limite, 12_000, 'le seuil fixe');
+  assert.equal(vs[3].deuxTiers, 1_548, 'comparée à la visite 2 (⅔ × 2 322), pas au nouveau chargement');
   assert.equal(vs[3].verdict, 'conforme');
 });
 

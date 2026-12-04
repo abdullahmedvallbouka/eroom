@@ -113,7 +113,10 @@ export function ressourcesPage(visites, v, commun = new Set()) {
  * - poids     : poids complet de la page affichée (somme des tailles complètes de ses ressources), qu'elles viennent
  *               du réseau ou du cache. C'est lui que la règle compare et que « Cette page » affiche.
  * - transfert : octets réellement transférés pendant la visite (somme des transferSize), affichés à côté.
- * Règle : visite n ≥ 2 conforme si poids ≤ max(seuil, ⌊⅔ × poids(n−1)⌋).
+ * Règle de l'énoncé : visite n ≥ 2 conforme si poids ≤ max(seuil, ⌊⅔ × poids(n−1)⌋).
+ * Limite appliquée, plus stricte (engagement du projet) : le seuil fixe, pour toute page après la première. Une page
+ * sous le seuil respecte toujours la règle de l'énoncé. Les deux tiers de la page précédente (deuxTiers) sont gardés
+ * pour l'affichage.
  * Un rechargement ou un nouveau chargement du document n'est pas un changement de page du parcours : il est compté
  * dans la session, affiché, mais exclu de la comparaison ; la visite suivante est comparée à la dernière visite
  * qui n'en est pas un.
@@ -135,17 +138,16 @@ export function calculer(visites, seuil, commun = new Set(), externe = null) {
     v.estimation = estime;
     v.inconnues = inconnues;
     if (prec && HORS_COMPARAISON.has(v.type)) {
-      v.limite = null;
-      v.reduction = null;
+      v.limite = v.deuxTiers = v.reduction = null;
       v.verdict = 'rechargement';
       continue; // prec inchangé
     }
     if (!prec) {
-      v.limite = null;
-      v.reduction = null;
+      v.limite = v.deuxTiers = v.reduction = null;
       v.verdict = 'reference';
     } else {
-      v.limite = Math.max(seuil, Math.floor((2 * prec.poids) / 3));
+      v.deuxTiers = Math.floor((2 * prec.poids) / 3);
+      v.limite = seuil; // même quand les deux tiers de la précédente dépassent le seuil
       if (v.poids > v.limite) v.verdict = 'non-conforme';  // même sans les ressources inconnues : violation certaine
       else if (inconnues > 0) v.verdict = 'non-concluant'; // taille d'une ressource inconnue : on ne conclut pas
       else v.verdict = 'conforme';

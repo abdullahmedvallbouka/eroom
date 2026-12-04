@@ -95,9 +95,11 @@ Par conception, notre site ne fait aucune requête non mesurable :
 
 ## 4. Règle et verdicts
 
-Pour toute visite n ≥ 2 : **conforme si `poids(n) ≤ max(S, ⌊⅔ × poids(n−1)⌋)`**.
+Règle de l'énoncé, pour toute visite n ≥ 2 : `poids(n) ≤ max(S, ⌊⅔ × poids(n−1)⌋)`.
 
-- `poids` est le poids complet de la page (§1). Si la taille d'une ressource est inconnue, le poids retenu est la somme des tailles connues : une visite précédente incertaine donne donc une limite plus stricte, jamais plus large.
+**Limite appliquée par le projet, plus stricte : `poids(n) ≤ S` pour toute visite n ≥ 2.** Une page sous S respecte toujours la règle de l'énoncé. La limite ne dépend donc pas de la page précédente : c'est la même, le seuil fixe, pour toutes les pages après la première (choix de l'équipe, salle 2 comprise). Les deux tiers de la précédente (`deuxTiers`) sont calculés et affichés pour information.
+
+- `poids` est le poids complet de la page (§1). Si la taille d'une ressource est inconnue, le poids retenu est la somme des tailles connues (verdict « non concluant », jamais « conforme »). La limite étant S, une visite précédente incertaine ne change pas la limite suivante.
 - Les verdicts possibles :
 
 | Verdict | Condition |
@@ -112,9 +114,9 @@ Pour toute visite n ≥ 2 : **conforme si `poids(n) ≤ max(S, ⌊⅔ × poids(n
 - Toute violation reste visible dans le tableau de bord et dans le journal.
 - **Revisite :** une salle déjà chargée dans la page ne refait aucune requête. Son poids reste celui de ses ressources (module et illustrations), mesuré à leur chargement : la tuile « Cette page » affiche par exemple « 8 ko » avec « 0 ko transféré (cache) » en dessous. Le total de session augmente du poids de la salle ; les octets transférés, eux, n'augmentent pas.
 - **Réduction affichée :** `1 − W(n) / W(n−1)`. Elle n'est calculée que si les deux poids sont entièrement mesurés et que W(n−1) > 0. Une baisse est affichée en négatif (« −83 % ») et une augmentation en positif (« +28 % »).
-- **Conséquence pour la conception** : une petite salle (2,3 ko) peut être suivie de la plus lourde ; la limite vaut alors S. Pour que la règle tienne sur **tous** les parcours (navigation libre, liens directs, revisites), chaque salle doit peser au plus S. Seule la page d'atterrissage, qui charge aussi le socle commun, peut dépasser S.
+- **Conséquence pour la conception** : chaque page après la première doit peser au plus S, sur **tous** les parcours (navigation libre, liens directs, revisites). La règle de l'énoncé l'exigeait déjà après une petite salle (2,3 ko suivie de la plus lourde). Seule la page d'atterrissage, qui charge aussi le socle commun, peut dépasser S.
 
-## 4 bis. Seuil S = 12 000 octets (à confirmer en production)
+## 4 bis. Seuil S = 12 000 octets (confirmé par la mesure en production)
 
 S est défini dans `eroom.config.json`, et l'application, le budget statique et le script de parcours le lisent à cet endroit (les tests unitaires passent leur seuil en paramètre). Il est passé de 3 000 à 12 000 o quand les salles ont reçu leurs illustrations : c'est une conséquence du nouveau contenu, aucun contenu n'a été ajusté pour atteindre un seuil.
 
@@ -124,29 +126,29 @@ S est défini dans `eroom.config.json`, et l'application, le budget statique et 
 |---|---|
 | Salle chargée lors d'une transition, à froid (module et illustrations) | 2 322 à **10 114** o (salle 2, Les grandes réussites) |
 | Revisite d'une salle déjà chargée | même poids qu'à froid (0 o transféré) |
-| Première visite, selon la salle d'entrée (socle commun 12 708 o et salle) | 15 030 à 22 822 o |
-| Rechargement normal (F5, salle 3) | poids 21 253 o, 300 o transférés (304 du document, le reste en cache) |
-| Rechargement forcé (Ctrl+F5, salle 3) | poids 21 253 o, 14 513 o transférés |
+| Première visite, selon la salle d'entrée (socle commun 12 763 o et salle) | 15 085 à 22 877 o |
+| Rechargement normal (F5, salle 3) | poids 21 308 o, 300 o transférés (304 du document, le reste en cache) |
+| Rechargement forcé (Ctrl+F5, salle 3) | poids 21 308 o, 14 568 o transférés |
 
 **Pourquoi 12 000 o :**
 - Après une petite salle, la limite suivante vaut S. Chaque salle doit donc peser au plus S. La plus lourde, la salle 2 (Les grandes réussites : frise et trois illustrations), pèse 10 114 o en local, soit une marge d'environ 16 % ; en production (compression Vercel), 11 857 o, soit 143 o de marge.
-- **La règle telle qu'elle est appliquée :** limite = max(⌊⅔ × page précédente⌋, S). Si les deux tiers de la page précédente tombent sous le seuil, c'est le seuil qui s'applique. Le tableau de bord affiche les deux termes, par exemple « ⅔ × 7,9 ko = 5,3 ko < seuil 12 ko → seuil ».
+- **La règle telle qu'elle est appliquée :** limite = S pour toute page après la première (§4), plus stricte que max(⌊⅔ × page précédente⌋, S). Le tableau de bord affiche le seuil fixe en permanence ; sous la limite de la page, « = le seuil fixe », puis le calcul des deux tiers pour information (masqué sur téléphone). Exemple relevé en local, salle 2 après la salle 1 : « ≤ 12 ko · = le seuil fixe · ⅔ × 18,88 ko = 12,59 ko : le seuil fixe, plus strict, s'applique ».
 - **Sensibilité à la compression de l'hébergeur** (estimation statique, pas une mesure) : la salle 2 pèse 11 533 o en Brotli niveau 4 et 11 707 o en gzip niveau 6, donc encore sous 12 000 o. Elle dépasserait S en Brotli niveau 1 (13 166 o) ou sans compression (33 199 o) : il faudrait alors corriger la compression, pas relever S.
 - **Si la mesure en production dépasse 12 000 o** pour une salle, la règle reste la même : prendre le plus petit multiple de 500 o supérieur ou égal au poids maximal mesuré d'une salle en transition, plus 10 %, puis consigner la mesure dans `docs/SUIVI-POIDS.md`. Aucun contenu n'est modifié pour forcer le résultat.
 
 **Ordre de visite, choisi par le calcul :** les salles 2 à 6 sont rangées par poids décroissant, si bien que dans l'ordre du musée chaque page pèse moins que la précédente :
 
-| Salle | Poids | Limite = max(⌊⅔ × précédente⌋ ; S) | Variation |
-|---|---|---|---|
-| 1. Le Musée (entrée, socle compris) | 18 806 o | référence | — |
-| 2. Les grandes réussites | 10 114 o | max(12 537 ; 12 000) = **12 537 o** (branche ⅔) | −46,2 % |
-| 3. La force du collectif | 8 545 o | max(6 735 ; 12 000) = 12 000 o | −15,4 % |
-| 4. Pourquoi célébrer ? | 7 975 o | max(5 696 ; 12 000) = 12 000 o | −6,7 % |
-| 5. Transmettre l'espoir | 3 147 o | max(5 316 ; 12 000) = 12 000 o | −60,5 % |
-| 6. Notre vision du musée | 2 322 o | max(2 098 ; 12 000) = 12 000 o | −26,2 % |
+| Salle | Poids | ⌊⅔ × précédente⌋ (information) | Limite appliquée | Variation |
+|---|---|---|---|---|
+| 1. Le Musée (entrée, socle compris) | 18 880 o | — | référence | — |
+| 2. Les grandes réussites | 10 114 o | 12 586 o | **12 000 o** (S, plus strict que ⅔) | −46,4 % |
+| 3. La force du collectif | 8 545 o | 6 742 o | 12 000 o | −15,5 % |
+| 4. Pourquoi célébrer ? | 7 975 o | 5 696 o | 12 000 o | −6,7 % |
+| 5. Transmettre l'espoir | 3 147 o | 5 316 o | 12 000 o | −60,5 % |
+| 6. Notre vision du musée | 2 322 o | 2 098 o | 12 000 o | −26,2 % |
 
 - C'est le seul ordre des salles 2 à 6 dans lequel chaque page pèse moins que la précédente. Les contenus n'ont pas été modifiés : seul l'ordre a changé (menu, plan de la salle 1, liens « salle suivante »).
-- La première transition applique la branche ⅔ (−46,2 % ≥ un tiers). Les suivantes sont déjà sous le seuil, donc la limite vaut S ; la baisse continue quand même à chaque étape.
+- Dès la première transition, la limite est S : la salle 2 (10 114 o) est sous le seuil, et sa baisse (−46,4 %) dépasse aussi un tiers. La baisse continue ensuite à chaque étape.
 - Le script de parcours (`cdp-parcours.mjs`, scénario `lineaire`) signale une anomalie si une page du parcours ne pèse pas moins que la précédente.
 
 **Illustrations :** dessins originaux en SVG, générés par `scripts/illustrations.mjs` dans `src/pages/img/`. Chaque image est un fichier haché, servi et mesuré comme une ressource de sa salle. Elle se charge immédiatement, sans chargement différé, pour que le poids d'une salle ne dépende pas du défilement, et n'est jamais préchargée par une autre salle.
@@ -163,10 +165,10 @@ S est défini dans `eroom.config.json`, et l'application, le budget statique et 
 | **Nouveau document / historique-document** | Nouveau chargement du document alors qu'une session existe : URL saisie dans le même onglet, retour vers le site après une autre page | **Non : hors comparaison** |
 
 **Convention adoptée pour les rechargements :**
-- Un rechargement, ou un nouveau chargement du document, ne correspond à aucune transition du parcours : l'internaute redemande le site, qui recharge tout son socle (dont le poids complet est alors compté). Les liens du musée, eux, ne rechargent jamais le document. Il n'est donc pas soumis à `W(n) ≤ max(⅔·W(n−1), S)`. Son verdict affiché est « **Rechargement — hors comparaison des transitions** ».
+- Un rechargement, ou un nouveau chargement du document, ne correspond à aucune transition du parcours : l'internaute redemande le site, qui recharge tout son socle (dont le poids complet est alors compté). Les liens du musée, eux, ne rechargent jamais le document. Il n'est donc soumis à aucune limite. Son verdict affiché est « **Rechargement — hors comparaison des transitions** ».
 - Ses octets ne sont **jamais masqués** : ils apparaissent dans le tableau de bord (« Cette page » et la liste des pages visitées), dans le journal, et ils sont ajoutés au **total de session**. Ce total n'est jamais remis à zéro par un rechargement.
 - La visite qui suit un rechargement est comparée à la **dernière visite qui n'est pas un rechargement** : un rechargement ne peut ni assouplir ni durcir la limite suivante.
-- Les mesures restent consignées. Sur la salle 3, un F5 transfère 300 o (304 du document, le reste en cache) et un Ctrl+F5 14 513 o ; dans les deux cas le poids de la page est 21 253 o.
+- Les mesures restent consignées. Sur la salle 3, un F5 transfère 300 o (304 du document, le reste en cache) et un Ctrl+F5 14 568 o ; dans les deux cas le poids de la page est 21 308 o.
 - Mise en œuvre : `HORS_COMPARAISON` dans `src/meter/regles.js`, testée dans `tests/regles.test.mjs` et vérifiée par le scénario CDP `rechargements`.
 
 ## 5. Cache
@@ -183,7 +185,7 @@ Le cache est un mécanisme d'optimisation légitime. Il réduit le total transf�
 - La session est stockée dans `sessionStorage`, donc par onglet. Elle survit à un rechargement, qui devient une visite « rechargement ».
 - **« Recommencer à zéro »** (bouton du tableau de bord) efface la session, puis passe par `/reinitialiser/`. Cette page est servie avec `Clear-Site-Data: "cache"` et `Cross-Origin-Opener-Policy: same-origin`, puis renvoie vers la salle 1 avec une session neuve.
   - Le cache HTTP du site est vidé : les illustrations et le document sont retéléchargés et la nouvelle référence est mesurée.
-  - **Limite constatée (Chromium) :** le JS et le CSS communs, ainsi que les modules des salles déjà vues, peuvent rester dans le cache mémoire de l'onglet. Le poids de la première page n'en dépend pas (18 806 o après remise à zéro, comme une vraie première visite) ; seuls les octets transférés sont plus faibles (environ 5,5 ko au lieu de 18,1 ko). Pour que les octets transférés soient eux aussi ceux d'une première visite, ouvrir une fenêtre de navigation privée.
+  - **Limite constatée (Chromium) :** le JS et le CSS communs, ainsi que les modules des salles déjà vues, peuvent rester dans le cache mémoire de l'onglet. Le poids de la première page n'en dépend pas (18 880 o après remise à zéro, comme une vraie première visite) ; seuls les octets transférés sont plus faibles (environ 5,6 ko au lieu de 18,9 ko). Pour que les octets transférés soient eux aussi ceux d'une première visite, ouvrir une fenêtre de navigation privée.
   - La page `/reinitialiser/` (644 o) est hors session : elle n'a pas de compteur et elle est servie avant le début de la nouvelle session.
 - Un onglet dupliqué copie la session : c'est une limite connue.
 
@@ -200,7 +202,7 @@ Le cache est un mécanisme d'optimisation légitime. Il réduit le total transf�
 ## 8. Limites connues
 
 - Mesures validées sur Chromium uniquement. Firefox et Safari n'exposent pas `deliveryType` : une ressource à 0 o y est « indéterminée ». Le poids de la page reste connu (corps encodé + 300 o), mais son transfert est affiché « non confirmé » à côté du total de session.
-- Validation faite en local (HTTP/1.1, Brotli q11), puis sur Vercel (build 358ca76 : 12 séries sans anomalie, voir `docs/SUIVI-POIDS.md`). Chaque nouveau déploiement doit être remesuré (procédure dans le README).
+- Validation faite en local (HTTP/1.1, Brotli q11), puis sur Vercel (build ffb62d7 : 12 séries sans anomalie, voir `docs/SUIVI-POIDS.md`). Chaque nouveau déploiement doit être remesuré (procédure dans le README).
 - Catalogue des tailles (`sessionStorage`, clé `eroom.tailles.v2`) : une valeur de 300 o au plus n'y est jamais retenue (ce serait le forfait d'en-têtes seul). La clé v1 est abandonnée : elle pouvait contenir 300 o pour des modules revalidés sous une version antérieure, ce qui faisait afficher des salles trop légères. Le catalogue n'est pas effacé par « Recommencer à zéro », car il ne contient aucun compteur, seulement la taille déjà mesurée de fichiers dont le nom haché garantit le contenu. Il sert uniquement quand le navigateur ne rapporte pas cette taille.
 - Ressource opaque (autre origine) : même le protocole DevTools rapporte 0 o à la fin du chargement. L'application la classe « mesure indisponible » et rend la visite « non concluante ».
 - Le budget statique compresse en Brotli q11. L'hébergeur peut compresser moins fort : seule la mesure réseau fait foi.

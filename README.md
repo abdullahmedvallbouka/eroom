@@ -1,6 +1,6 @@
 # EROOM — Le musée des réussites de l'Humanité · Équipe 404
 
-Musée numérique en six salles (sujet national de La Nuit de l'Info 2026), conçu pour le défi EROOM : chaque visite est mesurée en conditions réelles (Resource Timing), affichée en permanence et soumise à la règle `W(n) ≤ max(⅔ × W(n−1), S)` avec S = 12 000 o, seuil fixe confirmé par la mesure de la version déployée. Un tableau de bord permanent affiche le seuil fixe, le poids de la page, sa limite (⅔ de la précédente ou seuil), le total de la session et le poids de chaque page visitée ; le bouton « Recommencer à zéro » remet la visite au début.
+Musée numérique en six salles (sujet national de La Nuit de l'Info 2026), conçu pour le défi EROOM : chaque visite est mesurée en conditions réelles (Resource Timing), affichée en permanence et soumise à la règle du défi `W(n) ≤ max(⅔ × W(n−1), S)`, appliquée sous une forme plus stricte : `W(n) ≤ S` pour toute page après la première, avec S = 12 000 o, seuil fixe confirmé par la mesure de la version déployée. Un tableau de bord permanent affiche le seuil fixe, le poids de la page, sa limite (le seuil fixe dès la deuxième page), le total de la session et le poids de chaque page visitée ; le bouton « Recommencer à zéro » remet la visite au début.
 
 SPA Vanilla JS + Vite, sans dépendance d'exécution. Lien vers l'application principale : à renseigner dans `eroom.config.json` (`projetPrincipal`).
 
@@ -33,7 +33,7 @@ SPA Vanilla JS + Vite, sans dépendance d'exécution. Lien vers l'application pr
   - `mesure indisponible` (API absente ou ressource opaque).
 - Un transfert « indéterminé » n'est jamais ajouté au total (affiché « non confirmé »), mais la taille de la ressource reste connue. Une ressource dont la taille est inconnue (opaque) rend la visite **« non concluante »**, sauf si le reste de la page dépasse déjà la limite, auquel cas c'est une violation.
 - Attribution : une requête appartient à la visite pendant laquelle elle a **commencé** (`startTime ≥ t0` de la visite). Si elle se termine après le changement de page, elle est marquée « tardive » et les verdicts sont recalculés.
-- Limite de la visite n : `max(S, ⌊⅔ × poids de la page n−1⌋)`, avec S = 12 000 o (`eroom.config.json`). Seule la visite 1 de la session sert de référence.
+- Limite de la visite n ≥ 2 : S = 12 000 o (`eroom.config.json`), plus stricte que la règle du défi `max(S, ⌊⅔ × poids de la page n−1⌋)` ; les deux tiers de la précédente sont affichés pour information. Seule la visite 1 de la session sert de référence.
 - Rechargement (F5, Ctrl+F5) ou nouveau chargement du document : compté dans la session, jamais masqué, mais **hors comparaison des transitions**. La visite suivante se compare à la dernière visite qui n'en est pas un ([METHODE.md §4 ter](docs/METHODE.md)).
 - Session : stockée dans `sessionStorage` (par onglet), jamais remise à zéro par un rechargement, qui ajoute une visite « rechargement » portée par un nouveau document. Les entrées de performance sont propres à chaque document, donc il n'y a pas de double comptage.
 - Aucun préchargement : chaque page est un module `import()` demandé au moment où l'on y arrive. Le favicon est en `data:` pour éviter une requête invisible.

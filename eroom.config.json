@@ -1,6 +1,6 @@
 {
   "seuil": 12000,
-  "seuilStatut": "provisoire — fixé d'après les mesures locales avec illustrations, à confirmer après mesure de la version déployée (voir docs/SUIVI-POIDS.md)",
+  "seuilStatut": "fixé d'après les mesures avec illustrations, confirmé par la mesure de la version déployée (voir docs/SUIVI-POIDS.md) ; limite de toute page après la première",
   "unite": "octets ; tailles statiques = Brotli q11 + 300 o forfaitaires par fichier (estimation de transferSize)",
   "projetPrincipal": {
     "nom": null,
