@@ -1,6 +1,6 @@
 # EROOM — Le musée des réussites de l'Humanité · Équipe 404
 
-Musée numérique en six salles (sujet national de La Nuit de l'Info 2026), conçu pour le défi EROOM : chaque visite est mesurée en conditions réelles (Resource Timing), affichée en permanence et soumise à la règle `W(n) ≤ max(⅔ × W(n−1), S)` avec S = 12 000 o (provisoire, à confirmer par la mesure de la version déployée). Un tableau de bord permanent affiche le poids de la page, la limite autorisée, le total de la session et le poids de chaque page visitée ; le bouton « Recommencer à zéro » remet la visite au début.
+Musée numérique en six salles (sujet national de La Nuit de l'Info 2026), conçu pour le défi EROOM : chaque visite est mesurée en conditions réelles (Resource Timing), affichée en permanence et soumise à la règle `W(n) ≤ max(⅔ × W(n−1), S)` avec S = 12 000 o, seuil fixe confirmé par la mesure de la version déployée. Un tableau de bord permanent affiche le seuil fixe, le poids de la page, sa limite (⅔ de la précédente ou seuil), le total de la session et le poids de chaque page visitée ; le bouton « Recommencer à zéro » remet la visite au début.
 
 SPA Vanilla JS + Vite, sans dépendance d'exécution. Lien vers l'application principale : à renseigner dans `eroom.config.json` (`projetPrincipal`).
 
@@ -53,7 +53,7 @@ Aucun identifiant n'est stocké dans ce dépôt. L'authentification est faite **
 
 ```
 npm ci
-npm run check                                    # 29 tests + build + budget statique
+npm run check                                    # 31 tests + build + budget statique
 npm run serve                                    # dans un second terminal : http://localhost:4173
 node scripts/cdp-parcours.mjs --scenario=tous    # parcours réels, aucune anomalie attendue
 ```

@@ -50,7 +50,7 @@ Les 300 o sont un **forfait fixé par la spécification** pour représenter les 
 |---|---|---|
 | Réponse réseau 200 | `transferSize` = corps compressé + 300 o | idem |
 | Revalidation (304 : le corps vient du cache) | corps encodé + 300 o | 300 o (forfait seul) |
-| Revalidation sans taille de corps (`encodedBodySize = 0`, constaté sur Vercel après une remise à zéro) | taille complète déjà mesurée pour la même URL (dans la session, ou dans le catalogue des fichiers hachés `/assets/` de l'onglet) ; sinon **inconnue** → non concluante. Jamais le forfait seul. | 300 o |
+| Réponse de 300 o au plus sans taille de corps (`transferSize` ≤ 300, `encodedBodySize = 0` : 304 constaté sur Vercel après une remise à zéro) | taille complète déjà mesurée pour la même URL (dans la session, ou dans le catalogue des fichiers hachés `/assets/` de l'onglet) ; sinon **inconnue** → non concluante. Jamais le forfait seul. | 300 o |
 | Cache confirmé | corps encodé + 300 o (même formule que `transferSize`) | 0 o |
 | Module ou image déjà présent dans la page (aucune requête) | taille complète mesurée lors de son chargement dans la même page | 0 o |
 | Ressource opaque (corps inconnu) | inconnue : visite **non concluante** | 0 o |
@@ -124,9 +124,9 @@ S est défini dans `eroom.config.json`, et l'application, le budget statique et 
 |---|---|
 | Salle chargée lors d'une transition, à froid (module et illustrations) | 2 322 à **10 114** o (salle 2, Les grandes réussites) |
 | Revisite d'une salle déjà chargée | même poids qu'à froid (0 o transféré) |
-| Première visite, selon la salle d'entrée (socle commun 12 433 o et salle) | 14 755 à 22 547 o |
-| Rechargement normal (F5, salle 3) | poids 20 978 o, 300 o transférés (304 du document, le reste en cache) |
-| Rechargement forcé (Ctrl+F5, salle 3) | poids 20 978 o, 14 238 o transférés |
+| Première visite, selon la salle d'entrée (socle commun 12 708 o et salle) | 15 030 à 22 822 o |
+| Rechargement normal (F5, salle 3) | poids 21 253 o, 300 o transférés (304 du document, le reste en cache) |
+| Rechargement forcé (Ctrl+F5, salle 3) | poids 21 253 o, 14 513 o transférés |
 
 **Pourquoi 12 000 o :**
 - Après une petite salle, la limite suivante vaut S. Chaque salle doit donc peser au plus S. La plus lourde, la salle 2 (Les grandes réussites : frise et trois illustrations), pèse 10 114 o en local, soit une marge d'environ 16 % ; en production (compression Vercel), 11 857 o, soit 143 o de marge.
@@ -138,15 +138,15 @@ S est défini dans `eroom.config.json`, et l'application, le budget statique et 
 
 | Salle | Poids | Limite = max(⌊⅔ × précédente⌋ ; S) | Variation |
 |---|---|---|---|
-| 1. Le Musée (entrée, socle compris) | 18 517 o | référence | — |
-| 2. Les grandes réussites | 10 114 o | max(12 344 ; 12 000) = **12 344 o** (branche ⅔) | −45,4 % |
+| 1. Le Musée (entrée, socle compris) | 18 806 o | référence | — |
+| 2. Les grandes réussites | 10 114 o | max(12 537 ; 12 000) = **12 537 o** (branche ⅔) | −46,2 % |
 | 3. La force du collectif | 8 545 o | max(6 735 ; 12 000) = 12 000 o | −15,4 % |
 | 4. Pourquoi célébrer ? | 7 975 o | max(5 696 ; 12 000) = 12 000 o | −6,7 % |
 | 5. Transmettre l'espoir | 3 147 o | max(5 316 ; 12 000) = 12 000 o | −60,5 % |
 | 6. Notre vision du musée | 2 322 o | max(2 098 ; 12 000) = 12 000 o | −26,2 % |
 
 - C'est le seul ordre des salles 2 à 6 dans lequel chaque page pèse moins que la précédente. Les contenus n'ont pas été modifiés : seul l'ordre a changé (menu, plan de la salle 1, liens « salle suivante »).
-- La première transition applique la branche ⅔ (−45,4 % ≥ un tiers). Les suivantes sont déjà sous le seuil, donc la limite vaut S ; la baisse continue quand même à chaque étape.
+- La première transition applique la branche ⅔ (−46,2 % ≥ un tiers). Les suivantes sont déjà sous le seuil, donc la limite vaut S ; la baisse continue quand même à chaque étape.
 - Le script de parcours (`cdp-parcours.mjs`, scénario `lineaire`) signale une anomalie si une page du parcours ne pèse pas moins que la précédente.
 
 **Illustrations :** dessins originaux en SVG, générés par `scripts/illustrations.mjs` dans `src/pages/img/`. Chaque image est un fichier haché, servi et mesuré comme une ressource de sa salle. Elle se charge immédiatement, sans chargement différé, pour que le poids d'une salle ne dépende pas du défilement, et n'est jamais préchargée par une autre salle.
@@ -166,7 +166,7 @@ S est défini dans `eroom.config.json`, et l'application, le budget statique et 
 - Un rechargement, ou un nouveau chargement du document, ne correspond à aucune transition du parcours : l'internaute redemande le site, qui recharge tout son socle (dont le poids complet est alors compté). Les liens du musée, eux, ne rechargent jamais le document. Il n'est donc pas soumis à `W(n) ≤ max(⅔·W(n−1), S)`. Son verdict affiché est « **Rechargement — hors comparaison des transitions** ».
 - Ses octets ne sont **jamais masqués** : ils apparaissent dans le tableau de bord (« Cette page » et la liste des pages visitées), dans le journal, et ils sont ajoutés au **total de session**. Ce total n'est jamais remis à zéro par un rechargement.
 - La visite qui suit un rechargement est comparée à la **dernière visite qui n'est pas un rechargement** : un rechargement ne peut ni assouplir ni durcir la limite suivante.
-- Les mesures restent consignées. Sur la salle 3, un F5 transfère 300 o (304 du document, le reste en cache) et un Ctrl+F5 14 238 o ; dans les deux cas le poids de la page est 20 978 o.
+- Les mesures restent consignées. Sur la salle 3, un F5 transfère 300 o (304 du document, le reste en cache) et un Ctrl+F5 14 513 o ; dans les deux cas le poids de la page est 21 253 o.
 - Mise en œuvre : `HORS_COMPARAISON` dans `src/meter/regles.js`, testée dans `tests/regles.test.mjs` et vérifiée par le scénario CDP `rechargements`.
 
 ## 5. Cache
@@ -183,7 +183,7 @@ Le cache est un mécanisme d'optimisation légitime. Il réduit le total transf�
 - La session est stockée dans `sessionStorage`, donc par onglet. Elle survit à un rechargement, qui devient une visite « rechargement ».
 - **« Recommencer à zéro »** (bouton du tableau de bord) efface la session, puis passe par `/reinitialiser/`. Cette page est servie avec `Clear-Site-Data: "cache"` et `Cross-Origin-Opener-Policy: same-origin`, puis renvoie vers la salle 1 avec une session neuve.
   - Le cache HTTP du site est vidé : les illustrations et le document sont retéléchargés et la nouvelle référence est mesurée.
-  - **Limite constatée (Chromium) :** le JS et le CSS communs, ainsi que les modules des salles déjà vues, peuvent rester dans le cache mémoire de l'onglet. Le poids de la première page n'en dépend pas (18 517 o après remise à zéro, comme une vraie première visite) ; seuls les octets transférés sont plus faibles (environ 5,5 ko au lieu de 18,1 ko). Pour que les octets transférés soient eux aussi ceux d'une première visite, ouvrir une fenêtre de navigation privée.
+  - **Limite constatée (Chromium) :** le JS et le CSS communs, ainsi que les modules des salles déjà vues, peuvent rester dans le cache mémoire de l'onglet. Le poids de la première page n'en dépend pas (18 806 o après remise à zéro, comme une vraie première visite) ; seuls les octets transférés sont plus faibles (environ 5,5 ko au lieu de 18,1 ko). Pour que les octets transférés soient eux aussi ceux d'une première visite, ouvrir une fenêtre de navigation privée.
   - La page `/reinitialiser/` (644 o) est hors session : elle n'a pas de compteur et elle est servie avant le début de la nouvelle session.
 - Un onglet dupliqué copie la session : c'est une limite connue.
 
@@ -191,7 +191,7 @@ Le cache est un mécanisme d'optimisation légitime. Il réduit le total transf�
 
 | Outil | Rôle |
 |---|---|
-| `npm test` | 27 tests des règles : classement, ⅔ et seuil, mesures inconnues, attribution, cumul de session (somme des poids) et octets transférés, réduction, rechargement et nouveau chargement hors comparaison, seuil passé en paramètre (cas à 3 000 o), poids complet des pages (réseau, cache, 304, revisite sans requête, jamais d'emprunt à un autre document, socle d'une ancienne version jamais compté dans une salle) |
+| `npm test` | 31 tests des règles : classement, ⅔ et seuil, mesures inconnues, attribution, cumul de session (somme des poids) et octets transférés, réduction, rechargement et nouveau chargement hors comparaison, seuil passé en paramètre (cas à 3 000 o), poids complet des pages (réseau, cache, 304, revisite sans requête, jamais d'emprunt à un autre document, socle d'une ancienne version jamais compté dans une salle) |
 | `npm run budget` | Budget statique sur `dist/` réel : commun et pages, sans double comptage, fichiers rattachés à aucune page. Le manifeste Vite est déplacé par `scripts/postbuild.mjs` vers `.eroom/manifest.json` : il n'est pas publié |
 | `npm run verif` / `node scripts/cdp-parcours.mjs --scenario=tous` | Parcours réels dans Edge/Chrome, avec un profil vierge par série : validation, rechargements (F5 et Ctrl+F5 puis transitions), remise à zéro, linéaire 1→6, transitions libres (P4→P1, P1→P3→P1→P2), entrée directe sur les six salles, mesure indisponible. Compare chaque requête avec le protocole DevTools, contrôle le préchargement, les mesures inconnues et la conformité |
 | `node scripts/cdp-parcours.mjs http://localhost:4174/ --scenario=tardif` | Requête terminée après un changement de page (serveur lancé avec `--delai=800`) |
@@ -201,7 +201,7 @@ Le cache est un mécanisme d'optimisation légitime. Il réduit le total transf�
 
 - Mesures validées sur Chromium uniquement. Firefox et Safari n'exposent pas `deliveryType` : une ressource à 0 o y est « indéterminée ». Le poids de la page reste connu (corps encodé + 300 o), mais son transfert est affiché « non confirmé » à côté du total de session.
 - Validation faite en local (HTTP/1.1, Brotli q11), puis sur Vercel (build 358ca76 : 12 séries sans anomalie, voir `docs/SUIVI-POIDS.md`). Chaque nouveau déploiement doit être remesuré (procédure dans le README).
-- Catalogue des tailles (`sessionStorage`, clé `eroom.tailles.v1`) : il n'est pas effacé par « Recommencer à zéro », car il ne contient aucun compteur, seulement la taille déjà mesurée de fichiers dont le nom haché garantit le contenu. Il sert uniquement quand le navigateur ne rapporte pas cette taille.
+- Catalogue des tailles (`sessionStorage`, clé `eroom.tailles.v2`) : une valeur de 300 o au plus n'y est jamais retenue (ce serait le forfait d'en-têtes seul). La clé v1 est abandonnée : elle pouvait contenir 300 o pour des modules revalidés sous une version antérieure, ce qui faisait afficher des salles trop légères. Le catalogue n'est pas effacé par « Recommencer à zéro », car il ne contient aucun compteur, seulement la taille déjà mesurée de fichiers dont le nom haché garantit le contenu. Il sert uniquement quand le navigateur ne rapporte pas cette taille.
 - Ressource opaque (autre origine) : même le protocole DevTools rapporte 0 o à la fin du chargement. L'application la classe « mesure indisponible » et rend la visite « non concluante ».
 - Le budget statique compresse en Brotli q11. L'hébergeur peut compresser moins fort : seule la mesure réseau fait foi.
 - Sources des contenus : voir [SOURCES.md](SOURCES.md).

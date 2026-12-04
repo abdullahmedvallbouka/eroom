@@ -41,11 +41,12 @@
   <aside id="eroom" aria-label="Tableau de bord EROOM : poids mesurés">
     <div class="e-tete">
       <p class="e-titre">EROOM <span>mesure réelle</span></p>
-      <p class="e-regle">Règle : page ≤ max(⅔ × précédente ; seuil <b id="m-seuil">–</b>)</p>
+      <p class="e-seuil">Seuil fixe : <b id="m-seuil">–</b> <span>le même pour toutes les pages</span></p>
+      <p class="e-regle">Règle : chaque page ≤ ⅔ de la précédente, ou ≤ seuil. La limite d'une page est la plus grande des deux.</p>
     </div>
     <div class="e-tuiles">
       <div class="tuile t-page"><span class="t-lib">Cette page</span><strong id="m-page">–</strong><small id="m-page-d">&nbsp;</small></div>
-      <div class="tuile t-limite"><span class="t-lib">Limite autorisée</span><strong id="m-limite">–</strong><small id="m-limite-d">&nbsp;</small></div>
+      <div class="tuile t-limite"><span class="t-lib">Limite de cette page</span><strong id="m-limite">–</strong><span class="t-branche" id="m-limite-b">&nbsp;</span><small id="m-limite-d">&nbsp;</small></div>
       <div class="tuile t-verdict"><span class="t-lib">Verdict</span><strong id="m-verdict" class="verdict">–</strong><small id="m-reduc">&nbsp;</small></div>
       <div class="tuile t-session"><span class="t-lib">Total de la session</span><strong id="m-session">–</strong><small id="m-session-d">&nbsp;</small></div>
     </div>

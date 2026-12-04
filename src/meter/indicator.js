@@ -44,13 +44,17 @@ const TYPES = { chargement: 'entrée directe', rechargement: 'rechargement', nav
   'nouveau-document': 'nouveau chargement', 'historique-document': 'retour (document)', bfcache: 'retour (cache de page)' };
 const nomSalle = (r) => NOMS[r] || r;
 
-/** Texte de la limite d'une visite : la règle appliquée, avec ses deux termes. */
+/** Branche de la règle qui donne la limite : ⅔ de la page précédente, ou le seuil fixe (qui ne change jamais). */
+const branche = (s, v) => (v.limite > s.seuil ? '⅔' : 'seuil');
+/** Limite d'une visite : [valeur, branche appliquée (toujours affichée), calcul détaillé (grands écrans)]. */
 function limiteTexte(s, v, prec) {
-  if (v.verdict === 'reference') return ['Aucune', 'première page : référence'];
-  if (v.verdict === 'rechargement') return ['Hors comparaison', v.type === 'rechargement' ? 'rechargement de la même page' : 'nouveau chargement du site'];
-  if (v.limite == null || !prec) return ['–', ''];
+  if (v.verdict === 'reference') return ['Aucune', 'première page : référence', ''];
+  if (v.verdict === 'rechargement') return ['Hors comparaison', v.type === 'rechargement' ? 'rechargement de la même page' : 'nouveau chargement du site', ''];
+  if (v.limite == null || !prec) return ['–', '', ''];
   const deuxTiers = Math.floor((2 * prec.poids) / 3);
-  return ['≤ ' + ko2(v.limite), deuxTiers >= s.seuil ? `⅔ × ${ko2(prec.poids)} = ${ko2(deuxTiers)} ≥ seuil ${ko(s.seuil)} → ⅔` : `⅔ × ${ko2(prec.poids)} = ${ko2(deuxTiers)} < seuil ${ko(s.seuil)} → seuil`];
+  return branche(s, v) === '⅔'
+    ? ['≤ ' + ko2(v.limite), '⅔ de la page précédente', `⅔ × ${ko2(prec.poids)} = ${ko2(deuxTiers)}, au-dessus du seuil fixe de ${ko(s.seuil)}`]
+    : ['≤ ' + ko2(v.limite), '= le seuil fixe', `⅔ × ${ko2(prec.poids)} = ${ko2(deuxTiers)}, sous le seuil fixe : le seuil s'applique`];
 }
 /** Visite de comparaison : la précédente qui n'est pas un rechargement (même convention que regles.js). */
 function precedente(s, i) {
@@ -60,7 +64,7 @@ function precedente(s, i) {
 
 export function initIndicator() {
   const $ = (id) => document.getElementById(id);
-  const el = Object.fromEntries(['m-page', 'm-page-d', 'm-limite', 'm-limite-d', 'm-session', 'm-session-d', 'm-verdict', 'm-reduc', 'm-seuil', 'm-visites']
+  const el = Object.fromEntries(['m-page', 'm-page-d', 'm-limite', 'm-limite-b', 'm-limite-d', 'm-session', 'm-session-d', 'm-verdict', 'm-reduc', 'm-seuil', 'm-visites']
     .map((id) => [id, $(id)]));
   const dlg = $('journal'), body = $('j-body');
   let nbAffiche = -1;
@@ -74,8 +78,9 @@ export function initIndicator() {
     el['m-page'].title = pageTitre(v);
     el['m-page-d'].textContent = v.enCours ? `${nomSalle(v.route)} · mesure en cours…` : viaCache(v) ? `${nomSalle(v.route)} · ${ko(v.transfert)} transféré (cache)` : `${nomSalle(v.route)} · ${TYPES[v.type] || v.type}`;
     el['m-page-d'].title = pageTitre(v);
-    const [lim, limD] = limiteTexte(s, v, prec);
+    const [lim, limB, limD] = limiteTexte(s, v, prec);
     el['m-limite'].textContent = lim;
+    el['m-limite-b'].textContent = limB || ' ';
     el['m-limite-d'].textContent = limD || ' ';
     el['m-session'].textContent = ko(total);
     el['m-session'].title = `${oct(total)} : somme des poids des ${s.visites.length} pages vues. ${oct(transfere)} réellement transférés sur le réseau, le reste venait du cache du navigateur.`;
@@ -91,7 +96,7 @@ export function initIndicator() {
     const items = s.visites.map((x, k) => {
       const [l, c] = x.enCours ? ['en cours', 'cours'] : VERDICT[x.verdict];
       const detail = x.verdict === 'reference' ? 'référence' : x.verdict === 'rechargement' ? `${x.type === 'rechargement' ? 'rechargement' : 'nouveau chargement'} · hors comparaison`
-        : x.limite != null ? `limite ${ko2(x.limite)} · ${l}${!x.enCours && x.reduction != null ? ' · ' + reduc(x) : ''}` : l;
+        : x.limite != null ? `limite ${ko2(x.limite)} (${branche(s, x)}) · ${l}${!x.enCours && x.reduction != null ? ' · ' + reduc(x) : ''}` : l;
       return `<li class="v ${c}${k === i ? ' courante' : ''}"${k === i ? ' aria-current="true"' : ''}><span class="v-n">#${x.n}</span><span class="v-s">${esc(nomSalle(x.route))}</span>`
         + `<b class="v-p" title="${esc(pageTitre(x))}">${poidsTexte(x)}${viaCache(x) ? ` <small>(transféré ${ko(x.transfert)})</small>` : ''}</b><span class="v-l">${esc(detail)}</span></li>`;
     });
@@ -112,7 +117,7 @@ export function initIndicator() {
       h += `<tr><td>${v.n}</td><td>${esc(v.route)}</td><td>${esc(v.type)}</td><td>${oct(v.poids)}${v.inconnues ? `<br><small>+ ${v.inconnues} non mesurée(s)</small>` : ''}</td>
         <td>${oct(v.transfert)}${v.estimation ? `<br><small>+${oct(v.estimation)} non confirmés</small>` : ''}</td>`;
       h += `
-        <td>${v.limite ? oct(v.limite) : '—'}</td><td>${reduc(v) || '—'}</td><td><span class="verdict ${cls}">${lib}${v.enCours ? ' (provisoire)' : ''}</span></td><td>${v.ressources.length}</td></tr>`;
+        <td>${v.limite ? `${oct(v.limite)} (${branche(s, v)})` : '—'}</td><td>${reduc(v) || '—'}</td><td><span class="verdict ${cls}">${lib}${v.enCours ? ' (provisoire)' : ''}</span></td><td>${v.ressources.length}</td></tr>`;
     }
     h += '</tbody></table>';
     for (const v of [...s.visites].reverse()) {

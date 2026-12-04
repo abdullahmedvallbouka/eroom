@@ -18,7 +18,8 @@ export const SEUIL = SEUIL_CONFIG; // octets (1 ko = 1000 o, comme Chrome DevToo
 const KEY = 'eroom.session.v1';
 // Tailles mesurées des fichiers hachés (/assets/…) dans cet onglet. Conservées par « Recommencer à zéro » : ce ne sont
 // pas des compteurs, mais la taille déjà mesurée d'un contenu immuable, utile quand une revalidation ne la rapporte pas.
-const KEY_TAILLES = 'eroom.tailles.v1';
+// v2 : un catalogue v1 pouvait contenir 300 o (forfait seul) pour des fichiers revalidés sous une version antérieure.
+const KEY_TAILLES = 'eroom.tailles.v2';
 let catalogue = {};
 // « Mesure en cours » tant que la page n'est pas affichée ou qu'une requête est arrivée il y a moins de CALME_MS.
 // Resource Timing ne signale que les requêtes terminées : c'est une fenêtre d'observation, pas une preuve d'absence.

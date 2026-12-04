@@ -2,7 +2,7 @@
 // Les entrées simulées ici ne servent qu'à tester la logique ; l'application ne lit que Resource Timing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ST, classer, statutHttp, visiteOrigine, calculer, totalSession, totalTransfert, tailleComplete, ressourcesPage } from '../src/meter/regles.js';
+import { ST, classer, statutHttp, visiteOrigine, calculer, totalSession, totalTransfert, tailleComplete, ressourcesPage, taillesConnues } from '../src/meter/regles.js';
 
 const S = 50_000;
 // Ressource déjà classée, comme la stocke meter.js
@@ -128,12 +128,14 @@ test('attribution : les visites d\'un autre document (avant rechargement) sont i
 test('session : cumulative, inclut la première visite, ne diminue jamais', () => {
   const vs = [visite(res(7_223))];
   const totaux = [];
-  for (const ajout of [637, 607, 0, 0, 300]) {
-    vs.push(visite(...(ajout ? [res(ajout)] : [])));
+  // Dernier ajout : revalidation (304, 300 o transférés) d'un fichier dont le corps encodé fait 718 o.
+  for (const ajout of [res(637), res(607), null, null, { ...res(300), enc: 718, reval: true }]) {
+    vs.push(visite(...(ajout ? [ajout] : [])));
     calculer(vs, S);
     totaux.push(totalSession(vs));
   }
-  assert.deepEqual(totaux, [7_860, 8_467, 8_467, 8_467, 8_767]);
+  assert.deepEqual(totaux, [7_860, 8_467, 8_467, 8_467, 9_485]);
+  assert.equal(totalTransfert(vs), 8_767, 'la revalidation ne transfère que le forfait de 300 o');
   for (let i = 1; i < totaux.length; i++) assert.ok(totaux[i] >= totaux[i - 1]);
 });
 
@@ -278,8 +280,10 @@ test('classer : 304 sans taille de corps (encodedBodySize = 0, deliveryType « c
   assert.equal(tailleComplete({ u: '/assets/a.js', enc: 0, ...k }), null, 'taille inconnue plutôt que le forfait seul');
   assert.equal(tailleComplete({ u: '/assets/a.js', enc: 0, ...k }, new Map([['/assets/a.js', 2_106]])), 2_106,
     'taille déjà mesurée pour ce même fichier');
-  const petit = classer({ transferSize: 280, encodedBodySize: 0, deliveryType: '', responseStart: 5 });
-  assert.equal(petit.reval, false, 'petite réponse réseau réelle : comptée telle quelle');
+  const sansType = classer({ transferSize: 300, encodedBodySize: 0, deliveryType: '', responseStart: 5 });
+  assert.equal(sansType.reval, true, 'en-têtes seuls, même sans deliveryType : aucun corps mesuré');
+  assert.equal(sansType.b, 300, 'les 300 o comptent dans le transféré');
+  assert.equal(tailleComplete({ u: '/assets/a.js', enc: 0, ...sansType }), null);
 });
 
 test('poids de page : 304 sans taille → taille mesurée ailleurs dans la session ou catalogue, sinon non concluant', () => {
@@ -298,4 +302,29 @@ test('poids de page : 304 sans taille → taille mesurée ailleurs dans la sessi
   assert.equal(calculer([structuredClone(seule)], 12_000, COMMUN, cat)[0].poids, 14_943);
   const [inconnu] = calculer([structuredClone(seule)], 12_000, COMMUN, { '/assets/index.js': 5_213 });
   assert.equal(inconnu.inconnues, 3, 'tailles inconnues signalées : verdict non concluant, jamais un poids sous-estimé');
+});
+
+test('taille complète : une entrée enregistrée par une ancienne version (réseau, 300 o, sans corps) ne vaut jamais 300 o', () => {
+  const ancienne = { u: '/assets/p5.js', t: 'script', c: ST.RESEAU, b: 300, enc: 0, reval: false, est: 0 };
+  assert.equal(tailleComplete(ancienne), null, 'taille inconnue plutôt que le forfait seul');
+  assert.equal(tailleComplete(ancienne, new Map([['/assets/p5.js', 1_663]])), 1_663);
+  const connues = taillesConnues([{ ressources: [ancienne] }], { '/assets/p6.js': 300, '/assets/plan.svg': 1_332 });
+  assert.equal(connues.has('/assets/p5.js'), false, 'une entrée sans corps mesuré ne nourrit pas le catalogue');
+  assert.equal(connues.has('/assets/p6.js'), false, 'un catalogue à 300 o (forfait seul) est ignoré');
+  assert.equal(connues.get('/assets/plan.svg'), 1_332);
+});
+
+test('poids de page : module servi sans taille et catalogue pollué à 300 o → non concluant, jamais sous-estimé', () => {
+  // Cas constaté en production : salle 5 affichée à 2,2 ko au lieu de 3,6 ko (module compté 300 o).
+  const vs = calculer([entree(), { n: 2, doc: 'd1', route: '/espoir', type: 'navigation', ressources: [
+    r('/assets/p5.js', 'script', ST.CACHE, 0, 0), r('/assets/aube.svg', 'img', ST.RESEAU, 1_900, 1_600)] }],
+  12_000, COMMUN, { '/assets/p5.js': 300 });
+  assert.equal(vs[1].poids, 1_900, 'seule la taille mesurée est additionnée');
+  assert.equal(vs[1].inconnues, 1, 'le module sans taille est signalé');
+  assert.equal(vs[1].verdict, 'non-concluant');
+  const ok = calculer([entree(), { n: 2, doc: 'd1', route: '/espoir', type: 'navigation', ressources: [
+    r('/assets/p5.js', 'script', ST.CACHE, 0, 0), r('/assets/aube.svg', 'img', ST.RESEAU, 1_900, 1_600)] }],
+  12_000, COMMUN, { '/assets/p5.js': 1_663 });
+  assert.equal(ok[1].poids, 3_563, 'taille correcte du catalogue');
+  assert.equal(ok[1].verdict, 'conforme');
 });

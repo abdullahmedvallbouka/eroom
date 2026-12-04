@@ -100,8 +100,13 @@ p { max-width: 70ch; }
 /* ---------- Tableau de bord EROOM ---------- */
 #eroom { position: fixed; z-index: 20; inset: auto 0 0 0; display: grid; gap: .55rem; padding: .7rem clamp(.75rem, 3vw, 1.5rem);
   background: var(--nuit); color: var(--sur-nuit); box-shadow: 0 -6px 24px rgb(0 0 0 / .25); font-variant-numeric: tabular-nums;
-  grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tuiles actions" "hist hist"; }
-.e-tete { display: none; }
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete tete" "tuiles actions" "hist hist"; }
+/* Barre du bas : seule la ligne du seuil fixe est affichée ; le panneau latéral montre tout l'en-tête. */
+.e-tete { grid-area: tete; }
+.e-titre, .e-regle { display: none; }
+.e-seuil { margin: 0; font-size: .78rem; color: var(--sur-nuit-doux); }
+.e-seuil b { color: var(--or-clair); font-size: .95rem; }
+.t-branche { font-size: .72rem; line-height: 1.3; color: var(--sur-nuit); }
 .e-titre { margin: 0; font-family: var(--serif); font-weight: 700; letter-spacing: .2em; color: var(--or-clair); font-size: 1.05rem; }
 .e-titre span { margin-left: .4rem; font-family: var(--sans); letter-spacing: .04em; font-size: .72rem; font-weight: 600; color: var(--sur-nuit-doux); text-transform: uppercase; }
 .e-regle { margin: .3rem 0 0; font-size: .82rem; color: var(--sur-nuit-doux); }
@@ -141,7 +146,7 @@ p { max-width: 70ch; }
 .v-l { grid-column: 1 / -1; color: var(--sur-nuit-doux); }
 @media (prefers-color-scheme: dark) { #eroom { background: #0a111e; border-top: 1px solid var(--ligne); } }
 @media (max-width: 40rem) {
-  #eroom { grid-template-columns: 1fr; grid-template-areas: "tuiles" "actions" "hist"; padding: .5rem .6rem; gap: .4rem; }
+  #eroom { grid-template-columns: 1fr; grid-template-areas: "tete" "tuiles" "actions" "hist"; padding: .5rem .6rem; gap: .4rem; }
   .e-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
   .tuile { padding: .35rem .55rem; } .tuile small { display: none; }
   .tuile .verdict, .tuile .verdict.rel { font-size: .8rem; }
@@ -152,9 +157,14 @@ p { max-width: 70ch; }
   .page { margin-right: var(--panneau); }
   #eroom { inset: 0 0 0 auto; width: var(--panneau); grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "tete" "tuiles" "hist" "actions"; padding: 1.25rem 1.1rem; gap: .9rem; box-shadow: -6px 0 24px rgb(0 0 0 / .2); }
-  .e-tete { display: block; grid-area: tete; }
+  .e-titre, .e-regle { display: block; }
+  .e-seuil { margin: .55rem 0 0; font-size: .85rem; }
+  .e-seuil b { font-size: 1.3rem; }
+  .e-seuil span { display: block; font-size: .78rem; }
   .e-tuiles { grid-template-columns: 1fr 1fr; }
-  .t-page, .t-session { grid-column: 1 / -1; }
+  .t-page, .t-session, .t-limite, .t-verdict { grid-column: 1 / -1; }
+  .t-verdict { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: .6rem; }
+  .t-verdict .t-lib { flex-basis: 100%; }
   .t-page strong, .t-session strong { font-size: 2.1rem; }
   .t-limite strong { font-size: 1.3rem; white-space: nowrap; }
   .e-hist { display: flex; flex-direction: column; min-height: 0; }
@@ -163,17 +173,18 @@ p { max-width: 70ch; }
   .e-visites, .e-deplier + .e-visites { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; min-height: 0; scrollbar-width: thin; }
   .v { min-width: 0; }
 }
-body { padding-bottom: 9.5rem; }
-@media (max-width: 40rem) { body { padding-bottom: 12rem; } }
+body { padding-bottom: 11rem; }
+@media (max-width: 40rem) { body { padding-bottom: 14rem; } }
 @media (min-width: 75rem) { body { padding-bottom: 0; } }
 /* Téléphone à l'horizontale (barre du bas) : tableau de bord compact, les mêmes informations sur moins de hauteur. */
 @media (max-height: 30rem) and (max-width: 74.99rem) {
-  #eroom { padding: .35rem .75rem; gap: .3rem; }
+  #eroom { padding: .35rem .75rem; gap: .3rem; grid-template-areas: "tuiles tete" "tuiles actions" "hist hist"; }
+  .e-tete { align-self: end; text-align: center; } .e-seuil span { display: none; }
   .tuile { padding: .25rem .55rem; } .tuile small { display: none; }
   .tuile strong { font-size: 1.05rem; } .tuile .verdict, .tuile .verdict.rel { font-size: .8rem; }
   .e-actions { gap: .3rem; } #eroom .e-actions button { padding: .3rem .8rem; font-size: .78rem; }
   #eroom .e-deplier { padding: .2rem .8rem; }
-  body { padding-bottom: 7rem; }
+  body { padding-bottom: 8.5rem; }
 }
 
 /* ---------- Journal ---------- */

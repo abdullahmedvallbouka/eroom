@@ -21,9 +21,10 @@ export function classer(e) {
   const ts = e.transferSize;
   const enc = e.encodedBodySize || 0;
   if (typeof ts !== 'number') return { c: ST.INDISPONIBLE, b: 0, est: enc, reval: false };
-  // Revalidation (304) : seul le forfait d'en-têtes est transféré. Chromium ne donne pas toujours la taille du corps
-  // (encodedBodySize = 0, deliveryType « cache ») : la taille complète vient alors d'une autre mesure du même fichier.
-  if (ts > 0) return { c: ST.RESEAU, b: ts, est: 0, reval: ts <= FORFAIT_ENTETES && (enc > 0 || e.deliveryType === 'cache') };
+  // transferSize ≤ forfait : seuls les en-têtes ont été transférés (304, corps servi par le cache). Une réponse 200
+  // vaut au moins corps + 300 o. Chromium ne donne pas toujours la taille du corps (encodedBodySize = 0) : la taille
+  // complète vient alors d'une autre mesure du même fichier, jamais du forfait seul.
+  if (ts > 0) return { c: ST.RESEAU, b: ts, est: 0, reval: ts <= FORFAIT_ENTETES };
   if (e.deliveryType === 'cache') return { c: ST.CACHE, b: 0, est: 0, reval: false };
   if (!enc && !e.decodedBodySize && !e.responseStart) return { c: ST.INDISPONIBLE, b: 0, est: 0, reval: false };
   return { c: ST.INDETERMINE, b: 0, est: enc + FORFAIT_ENTETES, reval: false };
@@ -56,13 +57,18 @@ export function visiteOrigine(visites, doc, startTime) {
  * - corps inconnu (ressource opaque, API absente) : null — la page n'est alors pas entièrement mesurée.
  */
 export function tailleComplete(r, connues) {
-  if (r.c === ST.RESEAU && !r.reval) return r.b;
-  if (r.enc > 0) return r.enc + FORFAIT_ENTETES;
-  return (r.u && connues?.get(r.u)) || null; // jamais le forfait seul : taille inconnue plutôt que fausse
+  return tailleMesuree(r) ?? ((r.u && connues?.get(r.u)) || null); // jamais le forfait seul : inconnue plutôt que fausse
 }
 
-/** Taille mesurée directement par une entrée (réponse réseau complète ou corps encodé connu), sinon null. */
-const tailleMesuree = (r) => (r.c === ST.RESEAU && !r.reval ? r.b : r.enc > 0 ? r.enc + FORFAIT_ENTETES : null);
+/**
+ * Taille complète mesurée directement par une entrée (réponse réseau complète ou corps encodé connu), sinon null.
+ * Une réponse réseau de 300 o au plus ne porte aucun corps mesuré : jamais retenue comme taille, y compris pour une
+ * entrée enregistrée par une version antérieure qui la classait ainsi (elle compte seulement dans le transféré).
+ */
+function tailleMesuree(r) {
+  if (r.c === ST.RESEAU && !r.reval && r.b > FORFAIT_ENTETES) return r.b;
+  return r.enc > 0 ? r.enc + FORFAIT_ENTETES : null;
+}
 
 /**
  * Tailles complètes connues par URL : mesures de la session, complétées par un catalogue externe (fichiers hachés
@@ -70,7 +76,7 @@ const tailleMesuree = (r) => (r.c === ST.RESEAU && !r.reval ? r.b : r.enc > 0 ? 
  * ne rapporte pas la taille du corps.
  */
 export function taillesConnues(visites, externe) {
-  const m = new Map(externe ? Object.entries(externe) : []);
+  const m = new Map(externe ? Object.entries(externe).filter(([, o]) => o > FORFAIT_ENTETES) : []);
   for (const v of visites) for (const r of v.ressources) { const o = r.u ? tailleMesuree(r) : null; if (o != null) m.set(r.u, o); }
   return m;
 }

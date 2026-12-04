@@ -26,34 +26,34 @@ Un budget est un **plafond, pas un objectif**. Poids d'une salle = tout ce qu'el
 
 | Salle | Budget | Statique | Local froid (app) | Local froid (DevTools) | Prod froid | Revisite (poids / transféré) | Verdict local |
 |---|---|---|---|---|---|---|---|
-| Commun (HTML + JS + CSS) | 14 000 | 12 433 | 12 433 | — | — | — | — |
-| 1. Le Musée | 12 000 | 6 084 | 6 084 | 6 055 | — (salle d'entrée) | 6 084 / 0 | ✅ |
+| Commun (HTML + JS + CSS) | 14 000 | 12 708 | 12 708 | — | — | — | — |
+| 1. Le Musée | 12 000 | 6 098 | 6 098 | 6 069 | — (salle d'entrée) | 6 098 / 0 | ✅ |
 | 2. Les grandes réussites | 12 000 | 10 114 | 10 114 | 10 015 | 11 857 | 10 114 / 0 | ✅ |
 | 3. La force du collectif | 12 000 | 8 545 | 8 545 | 8 421 | 10 037 | 8 545 / 0 | ✅ |
 | 4. Pourquoi célébrer ? | 12 000 | 7 975 | 7 975 | 7 851 | 9 192 | — | ✅ |
 | 5. Transmettre l'espoir | 12 000 | 3 147 | 3 147 | 3 118 | 3 563 | — | ✅ |
 | 6. Notre vision du musée | 12 000 | 2 322 | 2 322 | 2 291 | 2 620 | — | ✅ |
-| **1re visite (commun + salle 1)** | — | 18 517 | 18 517 | 18 430 | 21 714 ¹ | — | Référence |
+| **1re visite (commun + salle 1)** | — | 18 806 | 18 806 | 18 719 | 21 714 ¹ | — | Référence |
 | Page `/reinitialiser/` (hors session) | — | 644 | — | — | à mesurer | — | non comptée |
 
-- ¹ Prod froid : Vercel, `https://eroom-henna.vercel.app/`, commit 358ca76 (adaptation aux téléphones comprise), rapport `reports/parcours-tous-2026-12-04T04-22-42-904Z.json`. Vercel compresse en Brotli moins fort que `npm run budget` (q11) : +14 à +17 % par salle. Salles 3 à 6 identiques à la mesure de b93de3a.
+- ¹ Prod froid : Vercel, `https://eroom-henna.vercel.app/`, commit 358ca76 (adaptation aux téléphones comprise), rapport `reports/parcours-tous-2026-12-04T04-22-42-904Z.json`. Vercel compresse en Brotli moins fort que `npm run budget` (q11) : +14 à +17 % par salle. Salles 3 à 6 identiques à la mesure de b93de3a. Le build suivant (seuil fixe affiché, catalogue des tailles corrigé) ajoute 289 o à la première page en local (socle +275 o, salle 1 +14 o) : à remesurer après déploiement.
 - En local, l'estimation statique et la mesure réseau de l'application sont identiques à l'octet près.
 - L'écart avec DevTools (+29 à +124 o par salle, +87 o pour la 1re visite, +73 o pour un 304) vient du forfait de 300 o par fichier, comparé aux en-têtes réels.
 
-## Parcours de contrôle (local, profil vierge — rapport `reports/parcours-tous-2026-12-04T04-16-21-881Z.json`)
+## Parcours de contrôle (local, profil vierge — rapport `reports/parcours-tous-2026-12-04T04-53-12-440Z.json`)
 
 Notation : poids de la page, puis `[transféré]` quand il diffère. ᴿ = rechargement, hors comparaison, compté dans la session.
 
 | Parcours | Poids des pages (o) | Total session / transféré | Verdicts | Observations |
 |---|---|---|---|---|
-| **Linéaire 1 → 6 (ordre du musée)** | 18 517 → 10 114 → 8 545 → 7 975 → 3 147 → 2 322 | 50 620 / 50 620 | Réf. + 5 conformes | **décroissant à chaque étape** : −45,4 % (limite ⅔ × 18 517 = 12 344), −15,5 %, −6,7 %, −60,5 %, −26,2 % (limite = S) |
-| Validation : 1 → 2 → 3 → retour 2 → 3 → F5 → Ctrl+F5 | 18 517 → 10 114 → 8 545 → 10 114 [0] → 8 545 [0] → 20 978 ᴿ [300] → 20 978 ᴿ [14 238] | 97 791 / 51 714 | Réf. + 4 conformes + 2 rechargements | les revisites gardent leur poids sans rien transférer |
-| Rechargements : 1 → 2 → F5 → 3 → Ctrl+F5 → 4 | 18 517 → 10 114 → 22 547 ᴿ [300] → 8 545 → 20 978 ᴿ [14 238] → 7 975 | 88 676 / 59 689 | Réf. + 3 conformes + 2 rechargements | salle 3 comparée à la salle 2, salle 4 à la salle 3 : jamais au rechargement |
-| Collectif (entrée) → Musée | 20 978 → 6 084 | 27 062 / 27 062 | Réf. + conforme | limite = ⅔ × 20 978 = 13 985 > S : branche ⅔ |
-| Musée → Réussites → Musée → Pourquoi | 18 517 → 10 114 → 6 084 [0] → 7 975 | 42 690 / 36 606 | Réf. + 3 conformes | navigation libre : +31,1 % autorisé (7 975 ≤ S) |
-| Entrées directes (6 salles), puis une transition | 1re visite : 18 517 / 22 547 / 20 978 / 20 408 / 15 580 / 14 755 | — | Réf. + transition conforme (×6) | |
-| « Recommencer à zéro » : 1 → 2 → 3 → remise à zéro → 2 | 18 517 → 10 114 → 8 545 ‖ 18 517 [5 525] → 10 114 [7 217] | 28 631 / 12 742 (nouvelle session) | Réf. + 2 conformes ‖ Réf. + conforme | le poids des pages ne dépend pas du cache mémoire de l'onglet ; seuls les octets transférés diminuent |
-| Mesure indisponible (autre origine) | 18 517 → 7 975 + 1 ressource opaque | 26 492 / 26 492 | Réf. + **non concluant** | jamais affichée comme conforme |
+| **Linéaire 1 → 6 (ordre du musée)** | 18 806 → 10 114 → 8 545 → 7 975 → 3 147 → 2 322 | 50 909 / 50 909 | Réf. + 5 conformes | **décroissant à chaque étape** : −46,2 % (limite ⅔ × 18 806 = 12 537), −15,5 %, −6,7 %, −60,5 %, −26,2 % (limite = S) |
+| Validation : 1 → 2 → 3 → retour 2 → 3 → F5 → Ctrl+F5 | 18 806 → 10 114 → 8 545 → 10 114 [0] → 8 545 [0] → 21 253 ᴿ [300] → 21 253 ᴿ [14 513] | 98 630 / 52 278 | Réf. + 4 conformes + 2 rechargements | les revisites gardent leur poids sans rien transférer |
+| Rechargements : 1 → 2 → F5 → 3 → Ctrl+F5 → 4 | 18 806 → 10 114 → 22 822 ᴿ [300] → 8 545 → 21 253 ᴿ [14 513] → 7 975 | 89 515 / 60 253 | Réf. + 3 conformes + 2 rechargements | salle 3 comparée à la salle 2, salle 4 à la salle 3 : jamais au rechargement |
+| Collectif (entrée) → Musée | 21 253 → 6 098 | 27 351 / 27 351 | Réf. + conforme | limite = ⅔ × 21 253 = 14 168 > S : branche ⅔ |
+| Musée → Réussites → Musée → Pourquoi | 18 806 → 10 114 → 6 098 [0] → 7 975 | 42 993 / 36 895 | Réf. + 3 conformes | navigation libre : +30,8 % autorisé (7 975 ≤ S) |
+| Entrées directes (6 salles), puis une transition | 1re visite : 18 806 / 22 822 / 21 253 / 20 683 / 15 855 / 15 030 | — | Réf. + transition conforme (×6) | |
+| « Recommencer à zéro » : 1 → 2 → 3 → remise à zéro → 2 | 18 806 → 10 114 → 8 545 ‖ 18 806 [5 586] → 10 114 [7 217] | 28 920 / 12 803 (nouvelle session) | Réf. + 2 conformes ‖ Réf. + conforme | le poids des pages ne dépend pas du cache mémoire de l'onglet ; seuls les octets transférés diminuent |
+| Mesure indisponible (autre origine) | 18 806 → 7 975 + 1 ressource opaque | 26 781 / 26 781 | Réf. + **non concluant** | jamais affichée comme conforme |
 
 Le scénario « requête tardive » (serveur à +800 ms) n'a pas été relancé depuis la refonte ; dernier résultat conforme en P4.
 
@@ -107,3 +107,4 @@ Si une salle dépasse 12 000 o en production : S = plus petit multiple de 500 o 
 | 2026-12-04 | (non commité) | Ordre de visite par poids décroissant | 12 060 | 6 084 / 10 103 / 8 545 / 7 975 / 3 147 / 2 322 (nouvel ordre) | Salles 2 à 6 réordonnées (Réussites, Collectif, Pourquoi, Espoir, Vision) : chaque page du parcours pèse moins que la précédente ; contenus inchangés ; contrôle automatique dans le scénario `lineaire` |
 | 2026-12-04 | b93de3a | Déploiement Vercel, revalidations sans taille | 12 231 | 6 084 / 10 103 / 8 545 / 7 975 / 3 147 / 2 322 | `vercel.json` (en-têtes de cache et remise à zéro) ; un 304 sans taille de corps n'est plus compté 300 o ; production : toutes les transitions conformes, salle 2 à 11 843 o |
 | 2026-12-04 | 358ca76 | Adaptation aux téléphones | 12 433 | 6 084 / 10 114 / 8 545 / 7 975 / 3 147 / 2 322 | En-tête sans débordement horizontal (le tableau de bord fixe sortait de l'écran des téléphones) ; salle courante centrée dans le menu ; tableau de bord compact à l'horizontale ; titres de la frise sous l'étiquette de thème. Production : 12 séries sans anomalie, salle 2 à 11 857 o, tableau de bord visible en 375 px |
+| 2026-12-04 | (non commité) | Seuil fixe affiché, catalogue des tailles corrigé | 12 708 | 6 098 / 10 114 / 8 545 / 7 975 / 3 147 / 2 322 | Tableau de bord : « Seuil fixe : 12 ko » affiché en permanence sur tous les écrans, séparé de la « Limite de cette page » (⅔ de la précédente ou seuil, branche indiquée). Correction : une réponse de 300 o au plus n'est plus jamais prise pour une taille complète ; le catalogue v1, qui pouvait contenir 300 o pour des modules revalidés sous une ancienne version, est abandonné (constaté sur un onglet de production : salles 1, 3 à 6 affichées 1 à 2,2 ko trop légères) ; salle 1 : phrase sur le tableau de bord corrigée (elle parlait encore du poids transféré) |

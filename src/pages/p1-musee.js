@@ -22,9 +22,9 @@ export const html = `
   <div>
     <p>Ce musée relève le défi <strong>EROOM</strong> : l'inverse de la loi de Moore. Plutôt que d'exiger des machines toujours plus puissantes, nous rendons le logiciel plus efficace.</p>
     <p>La règle : chaque page pèse <strong>au plus les deux tiers de la précédente</strong>. Quand les deux tiers tomberaient sous le <strong>seuil</strong> que nous avons fixé, c'est le seuil qui s'applique.</p>
-    <p><strong>Notre engagement : un seuil de <!--seuil-->.</strong> Chaque salle, chargée seule et illustrations comprises, pèse moins que ce seuil. Ainsi, quel que soit l'ordre de votre visite, chaque changement de page respecte la règle. La page par laquelle vous entrez sert de point haut de référence : elle ne charge que ce qu'elle affiche, rien n'est ajouté pour la gonfler.</p>
+    <p><strong>Notre engagement : un seuil fixe de <!--seuil-->, le même pour toutes les pages.</strong> Chaque salle, chargée seule et illustrations comprises, pèse moins que ce seuil. Ainsi, quel que soit l'ordre de votre visite, chaque changement de page respecte la règle. La page par laquelle vous entrez sert de point haut de référence : elle ne charge que ce qu'elle affiche, rien n'est ajouté pour la gonfler.</p>
     <p>L'ordre de visite suit cette règle : les salles 2 à 6 sont rangées de la plus lourde à la plus légère, si bien que chaque salle pèse moins que la précédente.</p>
-    <p>Le tableau de bord EROOM affiche en permanence le poids réellement transféré de la page, la limite autorisée, le total de votre visite et le poids de chaque page visitée.</p>
+    <p>Le tableau de bord EROOM affiche en permanence le seuil fixe, le poids complet de la page, sa limite (les deux tiers de la précédente, ou le seuil), le total de votre visite et le poids de chaque page visitée.</p>
   </div>
   <svg class="barres" viewBox="0 0 260 140" role="img" aria-labelledby="barres-t">
     <title id="barres-t">Schéma de principe : chaque barre fait au plus les deux tiers de la précédente, jusqu'à la ligne du seuil, sous laquelle les pages restent ensuite.</title>
