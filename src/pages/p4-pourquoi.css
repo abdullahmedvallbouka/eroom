@@ -1,0 +1,2 @@
+.vitrines { margin-top: 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+.vitrines .chiffre { margin-top: .2rem; font-family: var(--serif); font-size: 1.08rem; color: var(--sarc); font-weight: 700; }

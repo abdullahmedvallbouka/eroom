@@ -1,0 +1,51 @@
+{
+  "seuil": 12000,
+  "seuilStatut": "provisoire — fixé d'après les mesures locales avec illustrations, à confirmer après mesure de la version déployée (voir docs/SUIVI-POIDS.md)",
+  "unite": "octets ; tailles statiques = Brotli q11 + 300 o forfaitaires par fichier (estimation de transferSize)",
+  "projetPrincipal": {
+    "nom": null,
+    "url": null,
+    "description": null
+  },
+  "budgets": {
+    "commun": 14000,
+    "pages": [
+      {
+        "route": "/",
+        "titre": "Le Musée",
+        "src": "src/pages/p1-musee.js",
+        "budget": 12000
+      },
+      {
+        "route": "/reussites",
+        "titre": "Les grandes réussites",
+        "src": "src/pages/p2-reussites.js",
+        "budget": 12000
+      },
+      {
+        "route": "/collectif",
+        "titre": "La force du collectif",
+        "src": "src/pages/p3-collectif.js",
+        "budget": 12000
+      },
+      {
+        "route": "/pourquoi",
+        "titre": "Pourquoi célébrer ?",
+        "src": "src/pages/p4-pourquoi.js",
+        "budget": 12000
+      },
+      {
+        "route": "/espoir",
+        "titre": "Transmettre l'espoir",
+        "src": "src/pages/p5-espoir.js",
+        "budget": 12000
+      },
+      {
+        "route": "/vision",
+        "titre": "Notre vision du musée",
+        "src": "src/pages/p6-vision.js",
+        "budget": 12000
+      }
+    ]
+  }
+}

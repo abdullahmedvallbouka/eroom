@@ -1,0 +1,10 @@
+.allegement { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; }
+@media (max-width: 46rem) { .allegement { grid-template-columns: 1fr; } }
+.barres { width: 100%; max-width: 26rem; height: auto; padding: 1rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--ligne); }
+.barres rect { fill: var(--or-clair); }
+.barres rect:nth-child(n+4) { fill: var(--sarc-clair); }
+.barres text { fill: var(--doux); font: 600 11px var(--sans); }
+.barres .ligne-s { stroke: var(--corail); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.plan a { display: block; height: 100%; padding: 1.2rem 1.3rem; text-decoration: none; color: inherit; }
+.plan a:hover h3 { color: var(--sarc); }
+.plan h3 { margin-top: .3rem; }

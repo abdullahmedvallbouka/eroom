@@ -1,0 +1,19 @@
+# Cloudflare Pages / Netlify — politique de cache EROOM
+# Le document est toujours revalidé (304 si inchangé) ; les assets hachés par Vite sont immuables.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# « Recommencer à zéro » : vide le cache HTTP du site avant de revenir à la salle 1 (vraie visite à froid).
+# COOP différent de celui du site : le navigateur change de groupe de contextes (nouveau processus),
+# ce qui abandonne aussi le cache mémoire de l'onglet.
+/reinitialiser/
+  Cache-Control: no-store
+  Clear-Site-Data: "cache"
+  Cross-Origin-Opener-Policy: same-origin
+/reinitialiser/index.html
+  Cache-Control: no-store
+  Clear-Site-Data: "cache"
+  Cross-Origin-Opener-Policy: same-origin

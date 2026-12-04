@@ -1,0 +1,5 @@
+node_modules/
+dist/
+reports/*.json
+.wrangler/
+.eroom/

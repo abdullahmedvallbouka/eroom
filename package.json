@@ -1,0 +1,18 @@
+{
+  "name": "eroom-404",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/postbuild.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test tests/regles.test.mjs",
+    "budget": "node scripts/budget.mjs",
+    "verif": "node scripts/cdp-parcours.mjs --scenario=validation",
+    "check": "npm test && npm run build && npm run budget"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8"
+  }
+}

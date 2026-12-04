@@ -1,0 +1,2 @@
+.collectif { margin-top: 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+.collectif + .source { margin-top: 1rem; }

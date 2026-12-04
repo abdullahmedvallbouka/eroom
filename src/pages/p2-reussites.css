@@ -1,0 +1,13 @@
+.filtres { display: flex; flex-wrap: wrap; gap: .45rem; margin: 2rem 0 1.5rem; padding: 0; list-style: none; }
+.filtres button { font: inherit; font-size: .9rem; padding: .4rem 1rem; border: 1px solid var(--ligne); border-radius: 99px; background: var(--surface); color: var(--encre); cursor: pointer; }
+.filtres button:hover { border-color: var(--or-clair); }
+.filtres button[aria-pressed="true"] { background: var(--nuit); color: #fff; border-color: var(--nuit); }
+.frise { position: relative; display: grid; gap: 1.1rem; padding: 0 0 0 2rem; margin: 0; list-style: none; }
+.frise::before { content: ""; position: absolute; left: .55rem; top: .5rem; bottom: .5rem; width: 3px; border-radius: 2px; background: linear-gradient(var(--or-clair), var(--sarc-clair)); }
+.frise li { position: relative; overflow: visible; }
+.frise li::before { content: ""; position: absolute; left: calc(-2rem + .1rem); top: 1.4rem; width: 14px; height: 14px; border-radius: 50%; background: var(--or-clair); border: 3px solid var(--fond); }
+.frise .illustree { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); }
+.frise .illustree > img { height: 100%; aspect-ratio: auto; border-radius: var(--rayon) 0 0 var(--rayon); object-fit: cover; }
+@media (max-width: 40rem) { .frise .illustree { grid-template-columns: 1fr; } .frise .illustree > img { border-radius: var(--rayon) var(--rayon) 0 0; aspect-ratio: 5 / 3; } }
+.frise .theme { float: right; margin-left: .5rem; padding: .1rem .55rem; border-radius: 99px; background: var(--surface-2); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--sarc); font-weight: 700; }
+.frise li[hidden] { display: none; }
