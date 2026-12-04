@@ -67,6 +67,12 @@ async function afficher(route, focus) {
     if (a.getAttribute('href') === '#' + route) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
+  // Petits écrans : le menu défile à l'horizontale ; on y centre la salle courante.
+  const menu = document.querySelector('.salles'), cur = menu?.querySelector('[aria-current]');
+  if (cur && menu.scrollWidth > menu.clientWidth) {
+    const m = menu.getBoundingClientRect(), c = cur.getBoundingClientRect();
+    menu.scrollLeft += c.left - m.left - (m.width - c.width) / 2;
+  }
   if (page?.init) nettoyer = page.init(main) || null;
   if (focus) {
     (main.querySelector('h1') || main).focus({ preventScroll: true });

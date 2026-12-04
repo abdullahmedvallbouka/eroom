@@ -10,4 +10,5 @@
 .frise .illustree > img { height: 100%; aspect-ratio: auto; border-radius: var(--rayon) 0 0 var(--rayon); object-fit: cover; }
 @media (max-width: 40rem) { .frise .illustree { grid-template-columns: 1fr; } .frise .illustree > img { border-radius: var(--rayon) var(--rayon) 0 0; aspect-ratio: 5 / 3; } }
 .frise .theme { float: right; margin-left: .5rem; padding: .1rem .55rem; border-radius: 99px; background: var(--surface-2); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--sarc); font-weight: 700; }
+.frise h3 { clear: both; }
 .frise li[hidden] { display: none; }

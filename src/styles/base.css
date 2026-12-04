@@ -40,7 +40,16 @@ img { height: auto; }
 .salles a:hover { background: rgb(255 255 255 / .08); color: #fff; }
 .salles a[aria-current="page"] { background: var(--or-clair); color: var(--nuit); font-weight: 600; }
 .salles a[aria-current="page"] b { background: var(--nuit); color: var(--or-clair); }
-@media (max-width: 60rem) { .site { flex-direction: column; align-items: stretch; gap: .5rem; } .salles { margin: 0 -1rem; padding: 0 1rem; } }
+/* Petits écrans : en-tête sur deux lignes. Sans « nowrap », la ligne flexible prend la largeur du menu (≈ 820 px) :
+   la page déborde, le téléphone agrandit sa zone d'affichage et le tableau de bord fixe sort de l'écran. */
+@media (max-width: 60rem) {
+  .site { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: .5rem; }
+  .site > * { min-width: 0; }
+  .salles { margin: 0 -1rem; padding: 0 1rem; scroll-padding-inline: 1rem;
+    mask-image: linear-gradient(90deg, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent); }
+}
+/* Téléphone à l'horizontale : l'en-tête défile avec la page pour laisser la place au contenu. */
+@media (max-height: 30rem) { .site { position: static; } }
 
 /* ---------- Contenu ---------- */
 main { max-width: 74rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1rem, 4vw, 2.5rem) 2rem; }
@@ -135,6 +144,7 @@ p { max-width: 70ch; }
   #eroom { grid-template-columns: 1fr; grid-template-areas: "tuiles" "actions" "hist"; padding: .5rem .6rem; gap: .4rem; }
   .e-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
   .tuile { padding: .35rem .55rem; } .tuile small { display: none; }
+  .tuile .verdict, .tuile .verdict.rel { font-size: .8rem; }
   .e-actions { flex-direction: row; } #eroom .e-actions button { flex: 1; font-size: .78rem; padding: .35rem .5rem; }
 }
 /* Écrans larges : panneau latéral permanent */
@@ -156,6 +166,15 @@ p { max-width: 70ch; }
 body { padding-bottom: 9.5rem; }
 @media (max-width: 40rem) { body { padding-bottom: 12rem; } }
 @media (min-width: 75rem) { body { padding-bottom: 0; } }
+/* Téléphone à l'horizontale (barre du bas) : tableau de bord compact, les mêmes informations sur moins de hauteur. */
+@media (max-height: 30rem) and (max-width: 74.99rem) {
+  #eroom { padding: .35rem .75rem; gap: .3rem; }
+  .tuile { padding: .25rem .55rem; } .tuile small { display: none; }
+  .tuile strong { font-size: 1.05rem; } .tuile .verdict, .tuile .verdict.rel { font-size: .8rem; }
+  .e-actions { gap: .3rem; } #eroom .e-actions button { padding: .3rem .8rem; font-size: .78rem; }
+  #eroom .e-deplier { padding: .2rem .8rem; }
+  body { padding-bottom: 7rem; }
+}
 
 /* ---------- Journal ---------- */
 dialog { width: min(96vw, 72rem); max-height: 88vh; border: 1px solid var(--ligne); border-radius: var(--rayon); background: var(--surface); color: var(--encre); padding: 0; }
