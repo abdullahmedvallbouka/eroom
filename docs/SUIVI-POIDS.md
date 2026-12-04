@@ -28,15 +28,15 @@ Un budget est un **plafond, pas un objectif**. Poids d'une salle = tout ce qu'el
 |---|---|---|---|---|---|---|---|
 | Commun (HTML + JS + CSS) | 14 000 | 12 433 | 12 433 | — | — | — | — |
 | 1. Le Musée | 12 000 | 6 084 | 6 084 | 6 055 | — (salle d'entrée) | 6 084 / 0 | ✅ |
-| 2. Les grandes réussites | 12 000 | 10 114 | 10 114 | 10 015 | 11 843 | 10 114 / 0 | ✅ |
+| 2. Les grandes réussites | 12 000 | 10 114 | 10 114 | 10 015 | 11 857 | 10 114 / 0 | ✅ |
 | 3. La force du collectif | 12 000 | 8 545 | 8 545 | 8 421 | 10 037 | 8 545 / 0 | ✅ |
 | 4. Pourquoi célébrer ? | 12 000 | 7 975 | 7 975 | 7 851 | 9 192 | — | ✅ |
 | 5. Transmettre l'espoir | 12 000 | 3 147 | 3 147 | 3 118 | 3 563 | — | ✅ |
 | 6. Notre vision du musée | 12 000 | 2 322 | 2 322 | 2 291 | 2 620 | — | ✅ |
-| **1re visite (commun + salle 1)** | — | 18 517 | 18 517 | 18 430 | 21 469 ¹ | — | Référence |
+| **1re visite (commun + salle 1)** | — | 18 517 | 18 517 | 18 430 | 21 714 ¹ | — | Référence |
 | Page `/reinitialiser/` (hors session) | — | 644 | — | — | à mesurer | — | non comptée |
 
-- ¹ Prod froid : Vercel, `https://eroom-henna.vercel.app/`, commit b93de3a (avant l'adaptation aux téléphones), rapport `reports/parcours-tous-2026-12-04T04-10-43-656Z.json`. Vercel compresse en Brotli moins fort que `npm run budget` (q11) : +14 à +17 % par salle. À remesurer après le déploiement de l'adaptation aux téléphones (+202 o de socle et +11 o pour la salle 2 en local).
+- ¹ Prod froid : Vercel, `https://eroom-henna.vercel.app/`, commit 358ca76 (adaptation aux téléphones comprise), rapport `reports/parcours-tous-2026-12-04T04-22-42-904Z.json`. Vercel compresse en Brotli moins fort que `npm run budget` (q11) : +14 à +17 % par salle. Salles 3 à 6 identiques à la mesure de b93de3a.
 - En local, l'estimation statique et la mesure réseau de l'application sont identiques à l'octet près.
 - L'écart avec DevTools (+29 à +124 o par salle, +87 o pour la 1re visite, +73 o pour un 304) vient du forfait de 300 o par fichier, comparé aux en-têtes réels.
 
@@ -64,16 +64,18 @@ Le scénario « requête tardive » (serveur à +800 ms) n'a pas été relancé 
 
 ## Production (Vercel) — 2026-12-04
 
-**Build b93de3a (déployé), tous les scénarios** — rapport `reports/parcours-tous-2026-12-04T04-10-43-656Z.json` : **aucune anomalie sur les 13 séries**, toutes les transitions conformes.
+**Build 358ca76 (déployé, adaptation aux téléphones comprise), tous les scénarios** — rapport `reports/parcours-tous-2026-12-04T04-22-42-904Z.json` : **aucune anomalie sur les 12 séries** (le scénario `indisponible` ne tourne qu'en local), toutes les transitions conformes. Le build b93de3a avait donné le même résultat (rapport `reports/parcours-tous-2026-12-04T04-10-43-656Z.json`, première page 21 469 o, salle 2 11 843 o).
 
 | Parcours | Poids des pages (o) | Observations |
 |---|---|---|
-| Linéaire 1 → 6 | 21 469 → 11 843 → 10 037 → 9 192 → 3 563 → 2 620 | décroissant à chaque étape : −44,8 % (limite ⅔ × 21 469 = 14 312), −15,2 %, −8,4 %, −61,2 %, −26,5 % |
-| Validation (retour, F5, Ctrl+F5) | 21 469 → 11 843 → 10 037 → 11 843 [0] → 10 037 [0] → 24 343 ᴿ [300] → 24 343 ᴿ [16 313] | revisites à 0 o transféré, rechargements hors comparaison |
-| Entrées directes (6 salles) | 1re visite : 21 469 / 26 149 / 24 343 / 23 498 / 17 869 / 16 926 | chaque transition suivante conforme |
-| « Recommencer à zéro » | 21 469 → 11 843 → 10 037 ‖ **21 469** [6 581] → 11 843 [8 454] | la première page garde son poids complet après la remise à zéro (corrigé : 3 430 o auparavant) |
+| Linéaire 1 → 6 | 21 714 → 11 857 → 10 037 → 9 192 → 3 563 → 2 620 | décroissant à chaque étape : −45,4 % (limite ⅔ × 21 714 = 14 476), −15,3 %, −8,4 %, −61,2 %, −26,5 % |
+| Validation (retour, F5, Ctrl+F5) | 21 714 → 11 857 → 10 037 → 11 857 [0] → 10 037 [0] → 24 588 ᴿ [300] → 24 588 ᴿ [16 558] | revisites à 0 o transféré, rechargements hors comparaison |
+| Entrées directes (6 salles) | 1re visite : 21 714 / 26 408 / 24 588 / 23 743 / 18 114 / 17 171 | chaque transition suivante conforme |
+| « Recommencer à zéro » | 21 714 → 11 857 → 10 037 ‖ **21 714** [6 582] → 11 857 [8 454] | la première page garde son poids complet après la remise à zéro (corrigé : 3 430 o auparavant) |
 
 En-têtes servis (vérifiés avec `curl.exe -sI`) : document `no-cache` ; `/assets/` `public, max-age=31536000, immutable` ; `/reinitialiser/` `no-store` + `Clear-Site-Data: "cache"` ; `content-encoding: br`.
+
+Sur téléphone (375 × 812, site déployé) : largeur de page 375 px, tableau de bord entièrement visible (607 à 812 px).
 
 Première mesure (build 4c608b1, rapport `reports/parcours-lineaire-2026-12-04T03-48-11-661Z.json`) : 21 270 → 11 843 → 10 037 → 9 192 → 3 563 → 2 620 o. Deux défauts constatés, corrigés dans b93de3a :
 - Vercel ignore `_headers` : les fichiers hachés étaient servis en `max-age=0, must-revalidate` et `/reinitialiser/` sans `Clear-Site-Data`. Les en-têtes sont désormais dans `vercel.json`.
@@ -83,10 +85,10 @@ Première mesure (build 4c608b1, rapport `reports/parcours-lineaire-2026-12-04T0
 
 | Élément | Local | Production |
 |---|---|---|
-| Salle la plus lourde en transition | 10 114 o (salle 2, Les grandes réussites) | 11 843 o (salle 2, build b93de3a) |
-| Marge sous S = 12 000 o | ≈ 16 % | **≈ 1,3 %** (157 o) |
-| Compression de l'hébergeur (salle 2, estimation statique) | Brotli 4 : 11 533 o · gzip 6 : 11 707 o · Brotli 1 : 13 166 o | `content-encoding: br` constaté ; plus faible que q11 (11 843 o mesurés) |
-| S retenu | **12 000 o** | toutes les transitions ≤ 12 000 o sur le build déployé b93de3a (13 séries, aucune anomalie) ; à revérifier après chaque déploiement, la marge de la salle 2 étant faible |
+| Salle la plus lourde en transition | 10 114 o (salle 2, Les grandes réussites) | 11 857 o (salle 2, build 358ca76) |
+| Marge sous S = 12 000 o | ≈ 16 % | **≈ 1,2 %** (143 o) |
+| Compression de l'hébergeur (salle 2, estimation statique) | Brotli 4 : 11 533 o · gzip 6 : 11 707 o · Brotli 1 : 13 166 o | `content-encoding: br` constaté ; plus faible que q11 (11 857 o mesurés) |
+| S retenu | **12 000 o** | toutes les transitions ≤ 12 000 o sur le build déployé 358ca76 (12 séries, aucune anomalie) ; à revérifier après chaque déploiement, la marge de la salle 2 étant faible |
 
 S est passé de 3 000 à 12 000 o à cause des illustrations ajoutées lors de la refonte. Aucun contenu n'a été ajusté pour atteindre un poids donné.
 
@@ -103,5 +105,5 @@ Si une salle dépasse 12 000 o en production : S = plus petit multiple de 500 o 
 | 2026-12-04 | P4 bis | Poids « à froid » affiché | 9 543 | 2 106 / 1 849 / 2 373 / 1 703 / 927 / 1 253 | Revisite : « Page 0 ko (salle à froid 2,1 ko) », information seulement ; règle et total inchangés |
 | 2026-12-04 | (non commité) | Refonte visuelle, illustrations, remise à zéro, poids complet | 12 073 | 6 025 / 7 975 / 10 103 / 8 545 / 2 322 / 3 147 | S = 12 000 o ; tableau de bord permanent ; bouton « Recommencer à zéro » (Clear-Site-Data) ; 17 illustrations SVG originales ; engagement « seuil de 12 ko » annoncé dans la salle 1 ; énoncé et grille dans `docs/DEFI.md` ; « Cette page » = poids complet (même en cache), total de session = somme des poids des pages, octets transférés affichés à côté ; socle marqué par document (pas de faux dépassement après un redéploiement) |
 | 2026-12-04 | (non commité) | Ordre de visite par poids décroissant | 12 060 | 6 084 / 10 103 / 8 545 / 7 975 / 3 147 / 2 322 (nouvel ordre) | Salles 2 à 6 réordonnées (Réussites, Collectif, Pourquoi, Espoir, Vision) : chaque page du parcours pèse moins que la précédente ; contenus inchangés ; contrôle automatique dans le scénario `lineaire` |
-| 2026-12-04 | b93de3a | Déploiement Vercel, revalidations sans taille | 12 231 | 6 084 / 10 103 / 8 545 / 7 975 / 3 147 / 2 322 | `vercel.json` (en-têtes de cache et remise à zéro) ; un 304 sans taille de corps n'est plus compté 300 o ; 1re mesure en production : toutes les transitions conformes, salle 2 à 11 843 o |
-| 2026-12-04 | (non commité) | Adaptation aux téléphones | 12 433 | 6 084 / 10 114 / 8 545 / 7 975 / 3 147 / 2 322 | En-tête sans débordement horizontal (le tableau de bord fixe sortait de l'écran des téléphones) ; salle courante centrée dans le menu ; tableau de bord compact à l'horizontale ; titres de la frise sous l'étiquette de thème. Production b93de3a : 13 séries sans anomalie |
+| 2026-12-04 | b93de3a | Déploiement Vercel, revalidations sans taille | 12 231 | 6 084 / 10 103 / 8 545 / 7 975 / 3 147 / 2 322 | `vercel.json` (en-têtes de cache et remise à zéro) ; un 304 sans taille de corps n'est plus compté 300 o ; production : toutes les transitions conformes, salle 2 à 11 843 o |
+| 2026-12-04 | 358ca76 | Adaptation aux téléphones | 12 433 | 6 084 / 10 114 / 8 545 / 7 975 / 3 147 / 2 322 | En-tête sans débordement horizontal (le tableau de bord fixe sortait de l'écran des téléphones) ; salle courante centrée dans le menu ; tableau de bord compact à l'horizontale ; titres de la frise sous l'étiquette de thème. Production : 12 séries sans anomalie, salle 2 à 11 857 o, tableau de bord visible en 375 px |

@@ -129,7 +129,7 @@ S est défini dans `eroom.config.json`, et l'application, le budget statique et 
 | Rechargement forcé (Ctrl+F5, salle 3) | poids 20 978 o, 14 238 o transférés |
 
 **Pourquoi 12 000 o :**
-- Après une petite salle, la limite suivante vaut S. Chaque salle doit donc peser au plus S. La plus lourde, la salle 2 (Les grandes réussites : frise et trois illustrations), pèse 10 114 o en local, soit une marge d'environ 16 % ; en production (compression Vercel), 11 843 o, soit 157 o de marge.
+- Après une petite salle, la limite suivante vaut S. Chaque salle doit donc peser au plus S. La plus lourde, la salle 2 (Les grandes réussites : frise et trois illustrations), pèse 10 114 o en local, soit une marge d'environ 16 % ; en production (compression Vercel), 11 857 o, soit 143 o de marge.
 - **La règle telle qu'elle est appliquée :** limite = max(⌊⅔ × page précédente⌋, S). Si les deux tiers de la page précédente tombent sous le seuil, c'est le seuil qui s'applique. Le tableau de bord affiche les deux termes, par exemple « ⅔ × 7,9 ko = 5,3 ko < seuil 12 ko → seuil ».
 - **Sensibilité à la compression de l'hébergeur** (estimation statique, pas une mesure) : la salle 2 pèse 11 533 o en Brotli niveau 4 et 11 707 o en gzip niveau 6, donc encore sous 12 000 o. Elle dépasserait S en Brotli niveau 1 (13 166 o) ou sans compression (33 199 o) : il faudrait alors corriger la compression, pas relever S.
 - **Si la mesure en production dépasse 12 000 o** pour une salle, la règle reste la même : prendre le plus petit multiple de 500 o supérieur ou égal au poids maximal mesuré d'une salle en transition, plus 10 %, puis consigner la mesure dans `docs/SUIVI-POIDS.md`. Aucun contenu n'est modifié pour forcer le résultat.
@@ -200,7 +200,7 @@ Le cache est un mécanisme d'optimisation légitime. Il réduit le total transf�
 ## 8. Limites connues
 
 - Mesures validées sur Chromium uniquement. Firefox et Safari n'exposent pas `deliveryType` : une ressource à 0 o y est « indéterminée ». Le poids de la page reste connu (corps encodé + 300 o), mais son transfert est affiché « non confirmé » à côté du total de session.
-- Validation faite en local (HTTP/1.1, Brotli q11), puis sur Vercel (build b93de3a : 13 séries sans anomalie, voir `docs/SUIVI-POIDS.md`). Chaque nouveau déploiement doit être remesuré (procédure dans le README).
+- Validation faite en local (HTTP/1.1, Brotli q11), puis sur Vercel (build 358ca76 : 12 séries sans anomalie, voir `docs/SUIVI-POIDS.md`). Chaque nouveau déploiement doit être remesuré (procédure dans le README).
 - Catalogue des tailles (`sessionStorage`, clé `eroom.tailles.v1`) : il n'est pas effacé par « Recommencer à zéro », car il ne contient aucun compteur, seulement la taille déjà mesurée de fichiers dont le nom haché garantit le contenu. Il sert uniquement quand le navigateur ne rapporte pas cette taille.
 - Ressource opaque (autre origine) : même le protocole DevTools rapporte 0 o à la fin du chargement. L'application la classe « mesure indisponible » et rend la visite « non concluante ».
 - Le budget statique compresse en Brotli q11. L'hébergeur peut compresser moins fort : seule la mesure réseau fait foi.
