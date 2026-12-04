@@ -21,7 +21,9 @@ export function classer(e) {
   const ts = e.transferSize;
   const enc = e.encodedBodySize || 0;
   if (typeof ts !== 'number') return { c: ST.INDISPONIBLE, b: 0, est: enc, reval: false };
-  if (ts > 0) return { c: ST.RESEAU, b: ts, est: 0, reval: enc > 0 && ts <= FORFAIT_ENTETES };
+  // Revalidation (304) : seul le forfait d'en-têtes est transféré. Chromium ne donne pas toujours la taille du corps
+  // (encodedBodySize = 0, deliveryType « cache ») : la taille complète vient alors d'une autre mesure du même fichier.
+  if (ts > 0) return { c: ST.RESEAU, b: ts, est: 0, reval: ts <= FORFAIT_ENTETES && (enc > 0 || e.deliveryType === 'cache') };
   if (e.deliveryType === 'cache') return { c: ST.CACHE, b: 0, est: 0, reval: false };
   if (!enc && !e.decodedBodySize && !e.responseStart) return { c: ST.INDISPONIBLE, b: 0, est: 0, reval: false };
   return { c: ST.INDETERMINE, b: 0, est: enc + FORFAIT_ENTETES, reval: false };
@@ -53,9 +55,24 @@ export function visiteOrigine(visites, doc, startTime) {
  * - cache ou revalidation (304) : corps encodé mesuré par le navigateur + forfait (même formule que transferSize) ;
  * - corps inconnu (ressource opaque, API absente) : null — la page n'est alors pas entièrement mesurée.
  */
-export function tailleComplete(r) {
+export function tailleComplete(r, connues) {
   if (r.c === ST.RESEAU && !r.reval) return r.b;
-  return r.enc > 0 ? r.enc + FORFAIT_ENTETES : null;
+  if (r.enc > 0) return r.enc + FORFAIT_ENTETES;
+  return (r.u && connues?.get(r.u)) || null; // jamais le forfait seul : taille inconnue plutôt que fausse
+}
+
+/** Taille mesurée directement par une entrée (réponse réseau complète ou corps encodé connu), sinon null. */
+const tailleMesuree = (r) => (r.c === ST.RESEAU && !r.reval ? r.b : r.enc > 0 ? r.enc + FORFAIT_ENTETES : null);
+
+/**
+ * Tailles complètes connues par URL : mesures de la session, complétées par un catalogue externe (fichiers hachés
+ * déjà mesurés dans cet onglet ; un nom haché désigne toujours le même contenu). Sert quand une revalidation
+ * ne rapporte pas la taille du corps.
+ */
+export function taillesConnues(visites, externe) {
+  const m = new Map(externe ? Object.entries(externe) : []);
+  for (const v of visites) for (const r of v.ressources) { const o = r.u ? tailleMesuree(r) : null; if (o != null) m.set(r.u, o); }
+  return m;
 }
 
 /** Changements de page dans la SPA (même document) : la page peut réutiliser des modules déjà exécutés. */
@@ -95,14 +112,16 @@ export function ressourcesPage(visites, v, commun = new Set()) {
  * dans la session, affiché, mais exclu de la comparaison ; la visite suivante est comparée à la dernière visite
  * qui n'en est pas un.
  */
-export function calculer(visites, seuil, commun = new Set()) {
+export function calculer(visites, seuil, commun = new Set(), externe = null) {
+  const connues = taillesConnues(visites, externe);
   let prec = null;
   for (const v of visites) {
     let transfert = 0, estime = 0;
     for (const r of v.ressources) { transfert += r.b; estime += r.est; }
     let poids = 0, inconnues = 0;
+    for (const r of v.ressources) r.tc = tailleComplete(r, connues); // affichée dans le journal
     for (const r of ressourcesPage(visites, v, commun)) {
-      const o = tailleComplete(r);
+      const o = tailleComplete(r, connues);
       if (o == null) inconnues++; else poids += o;
     }
     v.poids = poids;

@@ -11,7 +11,7 @@ SPA Vanilla JS + Vite, sans dépendance d'exécution. Lien vers l'application pr
 | `npm install` | Installe Vite (seule dépendance, de développement) |
 | `npm run dev` | Serveur de développement (**non compressé : ne pas l'utiliser pour mesurer**) |
 | `npm run build` | Build de production dans `dist/`. Le manifeste Vite est déplacé vers `.eroom/` (non publié) par `scripts/postbuild.mjs` |
-| `npm run serve` | Sert `dist/` comme en production : Brotli, ETag/304, en-têtes de `_headers` — http://localhost:4173 |
+| `npm run serve` | Sert `dist/` en local : Brotli, ETag/304, en-têtes de `_headers` (mêmes règles que `vercel.json`) — http://localhost:4173 |
 | `node scripts/serve.mjs 4174 --delai=800` | Idem, avec 800 ms de latence sur les modules de page (test des requêtes tardives) |
 | `npm test` | Tests des règles EROOM (node:test, sans dépendance) |
 | `npm run budget` | Budget statique des ressources réelles de `dist/` (commun + pages, `eroom.config.json`) |
@@ -53,14 +53,18 @@ Aucun identifiant n'est stocké dans ce dépôt. L'authentification est faite **
 
 ```
 npm ci
-npm run check                                    # 20 tests + build + budget statique
+npm run check                                    # 29 tests + build + budget statique
 npm run serve                                    # dans un second terminal : http://localhost:4173
 node scripts/cdp-parcours.mjs --scenario=tous    # parcours réels, aucune anomalie attendue
 ```
 
 `dist/` doit contenir uniquement `index.html`, `_headers` et `assets/` (pas de `.vite/`).
 
-### 2. Déploiement direct (Wrangler)
+### 2. Déploiement
+
+**Vercel (déploiement actuel : `https://eroom-henna.vercel.app/`)** : le projet est relié au dépôt GitHub ; chaque push sur `main` redéploie. `vercel.json` fixe la commande de build (`npm run build`), le dossier de sortie (`dist`) et les en-têtes : document en `no-cache`, fichiers hachés en `max-age=31536000, immutable`, `/reinitialiser/` avec `Clear-Site-Data: "cache"`. Vercel **ignore** `_headers`.
+
+**Variante Cloudflare Pages (Wrangler)**
 
 ```
 npx wrangler login                                                      # ouvre le navigateur : connexion Cloudflare
@@ -78,7 +82,7 @@ Variante sans CLI : tableau de bord Cloudflare → Workers & Pages → Créer �
 
 ### 3. Vérification en production
 
-Remplacer `<URL>` par l'URL affichée par Wrangler (avec la barre oblique finale).
+Remplacer `<URL>` par l'URL publique (avec la barre oblique finale), par exemple `https://eroom-henna.vercel.app/`.
 
 ```
 node scripts/cdp-parcours.mjs <URL> --scenario=tous

@@ -31,7 +31,7 @@ Le lien externe (boavizta.org/eroom, lu le 2026-12-04) présente la méthode ERO
 | Première page | Première visite de la session, quelle que soit la salle d'entrée : c'est la référence, elle n'a pas de limite. |
 | Règle | `poids(n) ≤ max(⌊⅔ × poids(n−1)⌋, S)`. Si les deux tiers de la précédente tombent sous S, la limite est S. |
 | Seuil S | **12 000 o** (`eroom.config.json`), affiché en permanence dans le tableau de bord. |
-| Ordre de visite | Salles 2 à 6 rangées par poids décroissant : 18 144 → 10 103 → 8 545 → 7 975 → 3 147 → 2 322 o. Dans l'ordre du musée, chaque page pèse moins que la précédente (première transition −44,3 % par la branche ⅔, puis sous le seuil). Calcul détaillé : `docs/METHODE.md` §4 bis. |
+| Ordre de visite | Salles 2 à 6 rangées par poids décroissant : 18 315 → 10 103 → 8 545 → 7 975 → 3 147 → 2 322 o en local (21 270 → 11 843 → 10 037 → 9 192 → 3 563 → 2 620 o mesurés sur Vercel). Dans l'ordre du musée, chaque page pèse moins que la précédente (première transition −44,8 % par la branche ⅔, puis sous le seuil). Calcul détaillé : `docs/METHODE.md` §4 bis. |
 | Session | Onglet du visiteur (`sessionStorage`). Le bouton « Recommencer à zéro » en ouvre une nouvelle. |
 | Rechargement (F5, Ctrl+F5) ou nouveau chargement du document | Ce n'est pas un changement de page du parcours (les liens du musée ne rechargent jamais le document). Ses octets comptent dans le total de la session et son poids complet est affiché, mais il n'est pas comparé ; la visite suivante est comparée à la dernière visite qui n'en est pas un. |
 
@@ -40,12 +40,12 @@ Le lien externe (boavizta.org/eroom, lu le 2026-12-04) présente la méthode ERO
 | # | Élément attendu | Mise en œuvre | Preuve |
 |---|---|---|---|
 | 1 | Information visible sur **tout** le parcours : poids **total de la session** et poids de la **page courante** | Tableau de bord `aside#eroom` dans `index.html`, hors de la zone remplacée par le routeur, donc présent dans les 6 salles : tuiles « Cette page » (poids complet, avec le transféré en dessous quand une partie vient du cache) et « Total de la session » (somme des poids des pages, avec les octets réellement transférés en dessous), plus la limite, le verdict et le poids de chaque page visitée. Panneau à droite sur grand écran, barre fixe en bas sur mobile. | Contrôle visuel en 1440×900 et 375×812 ; valeurs = journal de mesure |
-| 2 | `poids ≤ ⅔ × précédente` **ou** `poids ≤ S` | Règle dans `src/meter/regles.js`, appliquée à chaque visite et détaillée dans la tuile « Limite autorisée » (ex. « ⅔ × 7,9 ko = 5,3 ko < seuil 12 ko → seuil »). | 27 tests (`npm test`) ; tous les parcours réels conformes (`node scripts/cdp-parcours.mjs --scenario=tous`) |
+| 2 | `poids ≤ ⅔ × précédente` **ou** `poids ≤ S` | Règle dans `src/meter/regles.js`, appliquée à chaque visite et détaillée dans la tuile « Limite autorisée » (ex. « ⅔ × 7,9 ko = 5,3 ko < seuil 12 ko → seuil »). | 29 tests (`npm test`) ; tous les parcours réels conformes (`node scripts/cdp-parcours.mjs --scenario=tous`) |
 | 3 | Seuil choisi, que les pages s'engagent à atteindre | S = 12 000 o, justifié dans `docs/METHODE.md` §4 bis. Annoncé dans la salle 1 et dans l'en-tête du tableau de bord. Engagement tenu : chaque salle chargée seule pèse au plus 10 103 o < S, ce que `npm run budget` vérifie à chaque build. | `npm run budget` ; `docs/SUIVI-POIDS.md` |
 | 4 | Première page **non gonflée** | La première visite ne charge que l'interface (HTML, JS, CSS communs) et la salle affichée : aucun préchargement, aucun fichier inutile, aucune ressource ajoutée pour grossir. Les illustrations sont le contenu des salles et se chargent seulement dans leur salle. | `npm run budget` (aucun fichier « rattaché à aucune page ») ; liste des requêtes de la 1re visite dans le journal |
 
 **Conséquences vérifiées par la mesure** (local, Edge headless, profil vierge) :
-- Toute première visite (14 382 à 22 163 o) pèse plus que toute salle chargée lors d'une transition (2 322 à 10 103 o) : la page d'entrée est toujours le point haut.
+- Toute première visite (14 553 à 22 334 o) pèse plus que toute salle chargée lors d'une transition (2 322 à 10 103 o) : la page d'entrée est toujours le point haut.
 - Une salle revisitée affiche le même poids qu'à son premier chargement (0 o transféré). Après une petite salle, la limite vaut S ; comme chaque salle pèse moins que S, **tout parcours, dans n'importe quel ordre, est conforme**.
 
 ## 4. Interdits (découlent de l'énoncé et des consignes de l'équipe)
@@ -66,4 +66,4 @@ Le lien externe (boavizta.org/eroom, lu le 2026-12-04) présente la méthode ERO
 
 ## 6. État au 2026-12-04
 
-Éléments 1 à 4 : satisfaits et mesurés **en local**. Reste à faire : déploiement et mesure de la version publique (étape 5). Aucune conformité finale n'est déclarée avant cette étape.
+Éléments 1 à 4 : satisfaits et mesurés **en local**. Déployé sur Vercel (`https://eroom-henna.vercel.app/`) : parcours linéaire mesuré conforme (21 270 → 11 843 → 10 037 → 9 192 → 3 563 → 2 620 o). Deux défauts constatés en production sont corrigés dans le code mais **pas encore redéployés** : en-têtes (`vercel.json`) et revalidations sans taille comptées 300 o après « Recommencer à zéro ». Marge de la salle 2 en production : 157 o sous S. Aucune conformité finale n'est déclarée avant la mesure du build corrigé.

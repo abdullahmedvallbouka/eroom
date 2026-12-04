@@ -270,3 +270,32 @@ test("poids de page : le socle d'une ancienne version (autres noms hachés) n'es
   assert.equal(vs[2].poids, 6_012, 'module + illustration de la salle 1 seulement');
   assert.equal(vs[2].verdict, 'conforme');
 });
+
+test('classer : 304 sans taille de corps (encodedBodySize = 0, deliveryType « cache ») = revalidation, jamais 300 o', () => {
+  const k = classer({ transferSize: 300, encodedBodySize: 0, decodedBodySize: 0, deliveryType: 'cache', responseStart: 5 });
+  assert.equal(k.c, ST.RESEAU);
+  assert.equal(k.reval, true);
+  assert.equal(tailleComplete({ u: '/assets/a.js', enc: 0, ...k }), null, 'taille inconnue plutôt que le forfait seul');
+  assert.equal(tailleComplete({ u: '/assets/a.js', enc: 0, ...k }, new Map([['/assets/a.js', 2_106]])), 2_106,
+    'taille déjà mesurée pour ce même fichier');
+  const petit = classer({ transferSize: 280, encodedBodySize: 0, deliveryType: '', responseStart: 5 });
+  assert.equal(petit.reval, false, 'petite réponse réseau réelle : comptée telle quelle');
+});
+
+test('poids de page : 304 sans taille → taille mesurée ailleurs dans la session ou catalogue, sinon non concluant', () => {
+  const sansTaille = (u, t) => r(u, t, ST.RESEAU, 300, 0, true);
+  const vs = calculer([entree(), { n: 2, doc: 'd2', route: '/', type: 'nouveau-document', ressources: [
+    r('/', 'document', ST.RESEAU, 1_375, 1_075), sansTaille('/assets/index.js', 'script'), sansTaille('/assets/index.css', 'link'),
+    sansTaille('/assets/p1.js', 'script'), sansTaille('/assets/hall.svg', 'img')] }], 12_000, COMMUN);
+  assert.equal(vs[1].poids, vs[0].poids, 'même page, même poids complet (et non 1 375 + 4 × 300)');
+  assert.equal(vs[1].inconnues, 0);
+
+  // Nouvelle session (« Recommencer à zéro ») : seules les tailles du catalogue des fichiers hachés sont connues.
+  const seule = { n: 1, doc: 'd3', route: '/', type: 'chargement', ressources: [r('/', 'document', ST.RESEAU, 1_375, 1_075),
+    sansTaille('/assets/index.js', 'script'), sansTaille('/assets/index.css', 'link'),
+    sansTaille('/assets/p1.js', 'script'), sansTaille('/assets/hall.svg', 'img')] };
+  const cat = { '/assets/index.js': 5_213, '/assets/index.css': 2_343, '/assets/p1.js': 2_106, '/assets/hall.svg': 3_906 };
+  assert.equal(calculer([structuredClone(seule)], 12_000, COMMUN, cat)[0].poids, 14_943);
+  const [inconnu] = calculer([structuredClone(seule)], 12_000, COMMUN, { '/assets/index.js': 5_213 });
+  assert.equal(inconnu.inconnues, 3, 'tailles inconnues signalées : verdict non concluant, jamais un poids sous-estimé');
+});

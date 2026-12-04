@@ -1,6 +1,6 @@
 // Indicateur permanent + journal inspectable. N'affiche que ce que le moteur a mesuré.
 import { observer, exporter, reinitialiser, ST } from './meter.js';
-import { tailleComplete, totalSession, totalTransfert } from './regles.js';
+import { totalSession, totalTransfert } from './regles.js';
 
 const nf = new Intl.NumberFormat('fr-FR');
 const ko = (o) => (o / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ko';
@@ -123,7 +123,7 @@ export function initIndicator() {
         for (const r of v.ressources) {
           h += `<tr><td class="url">${esc(r.u)}${r.tardive ? ' <em>(terminée après changement de page)</em>' : ''}</td><td>${esc(r.t)}</td>
             <td>${STATUT[r.c]}${r.reval ? ' · revalidation : corps servi par le cache, statut HTTP non exposé' : r.st ? ` · HTTP ${r.st}` : ''}${r.dt ? ` · deliveryType « ${esc(r.dt)} »` : ''}</td><td>${oct(r.ts)}</td><td>${oct(r.enc)}</td><td>${oct(r.dec)}</td>
-            <td>${oct(tailleComplete(r))}</td><td>${oct(r.b)}${r.est ? ` <small>(+${oct(r.est)} non confirmés)</small>` : ''}</td><td>${r.debut}→${r.fin}</td></tr>`;
+            <td>${oct(r.tc)}</td><td>${oct(r.b)}${r.est ? ` <small>(+${oct(r.est)} non confirmés)</small>` : ''}</td><td>${r.debut}→${r.fin}</td></tr>`;
         }
         h += '</tbody></table>';
       }

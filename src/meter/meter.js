@@ -11,11 +11,15 @@
 //    Détail : regles.js (tailleComplete, ressourcesPage, calculer).
 
 import { seuil as SEUIL_CONFIG } from '../../eroom.config.json';
-import { ST, classer, statutHttp, visiteOrigine, calculer, totalSession, totalTransfert } from './regles.js';
+import { ST, classer, statutHttp, visiteOrigine, calculer, totalSession, totalTransfert, taillesConnues } from './regles.js';
 
 export { ST };
 export const SEUIL = SEUIL_CONFIG; // octets (1 ko = 1000 o, comme Chrome DevTools) — source : eroom.config.json
 const KEY = 'eroom.session.v1';
+// Tailles mesurées des fichiers hachés (/assets/…) dans cet onglet. Conservées par « Recommencer à zéro » : ce ne sont
+// pas des compteurs, mais la taille déjà mesurée d'un contenu immuable, utile quand une revalidation ne la rapporte pas.
+const KEY_TAILLES = 'eroom.tailles.v1';
+let catalogue = {};
 // « Mesure en cours » tant que la page n'est pas affichée ou qu'une requête est arrivée il y a moins de CALME_MS.
 // Resource Timing ne signale que les requêtes terminées : c'est une fenêtre d'observation, pas une preuve d'absence.
 const CALME_MS = 1000;
@@ -59,12 +63,13 @@ function sauver() {
   sauvegardePrevue = true;
   queueMicrotask(() => {
     sauvegardePrevue = false;
-    try { sessionStorage.setItem(KEY, JSON.stringify(session)); } catch { /* quota / mode privé */ }
+    try { sessionStorage.setItem(KEY, JSON.stringify(session)); sessionStorage.setItem(KEY_TAILLES, JSON.stringify(catalogue)); } catch { /* quota / mode privé */ }
   });
 }
 
 function notifier() {
-  calculer(session.visites, session.seuil, commun);
+  calculer(session.visites, session.seuil, commun, catalogue);
+  for (const [u, o] of taillesConnues(session.visites)) if (u.startsWith('/assets/')) catalogue[u] = o;
   sauver();
   for (const f of abonnes) f(session);
   dispatchEvent(new CustomEvent('eroom:maj'));
@@ -131,6 +136,7 @@ function enregistrer(e) {
 /** Démarre la mesure. Doit être appelé le plus tôt possible. */
 export function initMeter(route) {
   commun = new Set([...document.querySelectorAll('script[src], link[rel="stylesheet"][href]')].map((e) => chemin(e.src || e.href)));
+  try { catalogue = JSON.parse(sessionStorage.getItem(KEY_TAILLES)) || {}; } catch { catalogue = {}; }
   session = charger();
   const nav = performance.getEntriesByType('navigation')[0];
   const navType = nav?.type || 'navigate';
